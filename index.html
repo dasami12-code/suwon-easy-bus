@@ -181,6 +181,71 @@
       box-shadow: 0 2px 5px rgba(0,0,0,0.25);
       white-space: nowrap;
     }
+    /* v7: 카카오맵 길찾기 큰 버튼 (무제한 무료) */
+    .kakao-card { margin-top: 14px; }
+    .btn-kakao {
+      display: block;
+      width: 100%;
+      background: #fee500;
+      color: #1f2937;
+      text-align: center;
+      text-decoration: none;
+      padding: 16px 12px;
+      border-radius: 14px;
+      border: 2.5px solid #1f2937;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.18);
+    }
+    .btn-kakao-label {
+      display: block;
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #1f2937;
+    }
+    .btn-kakao-line {
+      display: block;
+    }
+    .btn-kakao-sub {
+      display: block;
+      margin-top: 6px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #3f3f46;
+      line-height: 1.4;
+    }
+    .btn-kakao-subline {
+      display: block;
+    }
+    .kakao-guide {
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: 600;
+      color: #334155;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    /* v7: 저장된 경로 안내 + 경로 다시 조회 버튼 */
+    .cache-note {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 17px;
+      font-weight: 700;
+      color: #1e3a8a;
+      text-align: center;
+    }
+    .cache-requery {
+      width: auto;
+      margin-top: 6px;
+      padding: 8px 14px;
+      font-size: 17px;
+      font-weight: 800;
+      background: #fff;
+      color: #1d4ed8;
+      border: 2px solid #1d4ed8;
+      border-radius: 10px;
+    }
   </style>
 </head>
 <body>
@@ -205,6 +270,7 @@
       <button class="btn-orange" onclick="findTransitRoute()">버스 노선·환승 확인하기</button>
       <div id="routeStatus" class="status"></div>
       <div id="routeResults"></div>
+      <div id="kakaoMapCard" class="kakao-card" style="display:none;"></div>
       <div id="destLandmarksCard" style="display:none; margin-top:16px;">
         <div class="card-title">목적지 주변 큰 건물·상호</div>
         <div id="destLandmarksSub" style="font-size:17px; color:#475569; margin-bottom:6px;"></div>
@@ -351,10 +417,139 @@
       }
     }
 
-    async function findTransitRoute() {
+    // ── v7: ODsay 경로 결과 localStorage 캐시 (같은 출발·도착 좌표는 7일간 재호출 없이 표시) ──
+    const ROUTE_CACHE_KEY = 'suwon_route_cache_v1';
+    const ROUTE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+    function routeCacheKey(sx, sy, ex, ey) {
+      const r4 = v => Number(v).toFixed(4);
+      return `${r4(sx)},${r4(sy)}->${r4(ex)},${r4(ey)}`;
+    }
+
+    function readRouteCache(key) {
+      try {
+        const raw = localStorage.getItem(ROUTE_CACHE_KEY);
+        if (!raw) return null;
+        const all = JSON.parse(raw);
+        if (!all || typeof all !== 'object') return null;
+        const entry = all[key];
+        if (!entry || !Array.isArray(entry.routes) || entry.routes.length === 0) return null;
+        const age = Date.now() - Number(entry.savedAt || 0);
+        if (!(age >= 0 && age < ROUTE_CACHE_TTL_MS)) return null;
+        return entry;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeRouteCache(key, routes, destName) {
+      try {
+        let all = {};
+        try {
+          const raw = localStorage.getItem(ROUTE_CACHE_KEY);
+          const parsed = raw ? JSON.parse(raw) : null;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) all = parsed;
+        } catch (e) {
+          all = {};
+        }
+        const now = Date.now();
+        Object.keys(all).forEach(k => {
+          const entry = all[k];
+          const age = now - Number(entry && entry.savedAt ? entry.savedAt : 0);
+          if (!(age >= 0 && age < ROUTE_CACHE_TTL_MS)) delete all[k];
+        });
+        all[key] = { savedAt: now, routes: routes, destName: destName };
+        localStorage.setItem(ROUTE_CACHE_KEY, JSON.stringify(all));
+      } catch (e) {
+        // 저장 공간 부족·시크릿 모드 등에서는 캐시 없이 계속 동작
+      }
+    }
+
+    function renderKakaoMapCard(destName, ex, ey) {
+      const cardEl = document.getElementById('kakaoMapCard');
+      cardEl.innerHTML = '';
+
+      const link = document.createElement('a');
+      link.className = 'btn-kakao';
+      link.href = `https://map.kakao.com/link/to/${encodeURIComponent(destName)},${ey},${ex}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+
+      const label = document.createElement('span');
+      label.className = 'btn-kakao-label';
+      const labelLine1 = document.createElement('span');
+      labelLine1.className = 'btn-kakao-line';
+      labelLine1.textContent = '🗺️ 카카오맵으로';
+      const labelLine2 = document.createElement('span');
+      labelLine2.className = 'btn-kakao-line';
+      labelLine2.textContent = '길찾기 열기';
+      label.appendChild(labelLine1);
+      label.appendChild(labelLine2);
+      const sub = document.createElement('span');
+      sub.className = 'btn-kakao-sub';
+      const subLine1 = document.createElement('span');
+      subLine1.className = 'btn-kakao-subline';
+      subLine1.textContent = '카카오맵 길찾기';
+      const subLine2 = document.createElement('span');
+      subLine2.className = 'btn-kakao-subline';
+      subLine2.textContent = '실시간 도착·길찾기 무제한';
+      sub.appendChild(subLine1);
+      sub.appendChild(subLine2);
+      link.appendChild(label);
+      link.appendChild(sub);
+
+      const guide = document.createElement('div');
+      guide.className = 'kakao-guide';
+      guide.textContent = `누르면 카카오맵 길찾기로 바로 연결돼요. ${destName}까지 실시간 버스 도착과 직행·환승 안내를 무제한 무료로 볼 수 있어요.`;
+
+      cardEl.appendChild(link);
+      cardEl.appendChild(guide);
+      cardEl.style.display = 'block';
+    }
+
+    function renderRouteCards(routes) {
+      return routes.map(r => {
+        const badgeHtml = r.isDirect
+          ? `<span class="badge badge-direct">한 번에 감 (직행)</span>`
+          : `<span class="badge badge-transfer">${r.transferCount}회 환승 필요</span>`;
+
+        const stepsHtml = (r.steps || []).map(s => `
+            <div class="step-box">
+              <strong>[${s.mode} ${s.line}]</strong><br />
+              타는 곳: <strong>${s.startName}</strong><br />
+              내리는 곳: <strong>${s.endName}</strong> (${s.stationCount}정류장 이동 · 약 ${s.sectionTime}분)
+            </div>
+          `).join('');
+
+        return `
+            <div class="route-card">
+              <div class="route-header">
+                ${badgeHtml}
+                <span style="font-weight:800; color:#1e3a8a;">약 ${r.totalTime}분 · ${Number(r.payment).toLocaleString()}원</span>
+              </div>
+              ${stepsHtml}
+            </div>
+          `;
+      }).join('');
+    }
+
+    function buildRouteSummary(routes, destName) {
+      const first = routes[0];
+      const firstStep = first && Array.isArray(first.steps) ? first.steps[0] : null;
+      if (firstStep) {
+        return first.isDirect
+          ? `${destName}까지 한 번에 가는 직행 경로입니다. ${firstStep.startName} 정류장에서 ${firstStep.line}번을 타고 ${firstStep.endName}에서 내리세요. 약 ${first.totalTime}분 걸립니다.`
+          : `${destName}까지 ${first.transferCount}번 환승해야 합니다. 먼저 ${firstStep.startName} 정류장에서 ${firstStep.line}번을 타세요. 약 ${first.totalTime}분 걸립니다.`;
+      }
+      return `${destName}까지 가는 경로를 찾았습니다. 약 ${first.totalTime}분 걸립니다.`;
+    }
+
+    async function findTransitRoute(forceRefresh) {
       const destQuery = document.getElementById('destInput').value.trim();
       const routeStatus = document.getElementById('routeStatus');
       const resultsEl = document.getElementById('routeResults');
+      const kakaoCard = document.getElementById('kakaoMapCard');
+      const force = forceRefresh === true;
 
       if (!homeCoords) {
         routeStatus.textContent = '먼저 위에서 [주소 저장하고 주변 찾기]를 눌러 우리 집을 저장해 주세요.';
@@ -367,10 +562,12 @@
 
       routeStatus.textContent = `'${destQuery}'까지 가는 버스 경로를 찾고 있습니다...`;
       resultsEl.innerHTML = '';
+      kakaoCard.style.display = 'none';
+      kakaoCard.innerHTML = '';
       document.getElementById('destLandmarksCard').style.display = 'none';
 
       try {
-        // 1. 목적지 키워드 → 좌표 변환
+        // 1. 목적지 키워드 → 좌표 변환 (카카오, ODsay 호출 아님)
         const kwRes = await fetch(`/api/bus?type=keyword&query=${encodeURIComponent(destQuery)}`);
         const kwData = await kwRes.json();
 
@@ -382,69 +579,63 @@
         const dest = kwData.documents[0];
         const ex = Number(dest.x);
         const ey = Number(dest.y);
+        const destName = dest.place_name;
 
-        // 2. 목적지 주변 큰 건물·상호 + ODsay 길찾기 API 동시 호출
-        const [lmRes, rtRes] = await Promise.all([
-          fetch(`/api/bus?type=landmarks&x=${ex}&y=${ey}`),
-          fetch(`/api/bus?type=route&sx=${homeCoords.x}&sy=${homeCoords.y}&ex=${ex}&ey=${ey}`)
-        ]);
-        const lmData = await lmRes.json().catch(() => ({}));
-        const rtData = await rtRes.json();
+        // 2. 좌표·이름이 확인되면 ODsay 결과와 상관없이 카카오맵 길찾기 버튼을 먼저 표시 (무제한 무료)
+        renderKakaoMapCard(destName, ex, ey);
+
+        // 3. 저장된 경로 확인 — 유효한 캐시가 있으면 ODsay(type=route)를 아예 호출하지 않음
+        const cacheKey = routeCacheKey(homeCoords.x, homeCoords.y, ex, ey);
+        const cached = force ? null : readRouteCache(cacheKey);
+        const cacheNoticeHtml = `<div class="cache-note">💾 저장된 경로를 불러왔어요 (API 호출 절약)<br /><button type="button" class="cache-requery" onclick="findTransitRoute(true)">경로 다시 조회</button></div>`;
+
+        // 4. 목적지 주변 큰 건물(카카오) + (캐시 없을 때만) ODsay 길찾기 동시 호출
+        const lmPromise = fetch(`/api/bus?type=landmarks&x=${ex}&y=${ey}`)
+          .then(r => r.json())
+          .catch(() => ({}));
+        const rtPromise = cached
+          ? Promise.resolve(null)
+          : fetch(`/api/bus?type=route&sx=${homeCoords.x}&sy=${homeCoords.y}&ex=${ex}&ey=${ey}`)
+              .then(r => r.json())
+              .catch(() => ({ error: '경로를 불러오는 중 오류가 발생했습니다.' }));
+        const [lmData, rtData] = await Promise.all([lmPromise, rtPromise]);
 
         const destLandmarks = lmData.documents || [];
-        renderDestLandmarks(dest.place_name, destLandmarks);
+        renderDestLandmarks(destName, destLandmarks);
         const destNearbyText = destLandmarks.length > 0
           ? ` 목적지 주변 큰 건물로는 ${destLandmarks.slice(0, 3).map(d => d.place_name).join(', ')} 등이 있습니다.`
           : '';
+        const kakaoHintText = ' 아래 카카오맵으로 길찾기 버튼을 누르면 실시간 버스 도착과 길안내를 볼 수 있습니다.';
 
-        if (rtData.error) {
-          routeStatus.textContent = `경로 조회 안내: ${rtData.error}`;
-          if (destNearbyText) lastSummary = `${dest.place_name} 주변 큰 건물로는 ${destLandmarks.slice(0, 3).map(d => d.place_name).join(', ')} 등이 있습니다.`;
+        // 5-A. 저장된 경로가 있으면 ODsay 0회로 즉시 표시
+        if (cached) {
+          const routes = cached.routes;
+          routeStatus.textContent = `목적지: ${destName} (추천 경로 ${routes.length}건)`;
+          resultsEl.innerHTML = cacheNoticeHtml + renderRouteCards(routes);
+          lastSummary = buildRouteSummary(routes, destName) + destNearbyText + kakaoHintText;
           return;
         }
 
-        const routes = rtData.routes || [];
+        // 5-B. 새 ODsay 응답 — 오류 응답은 캐시에 저장하지 않음
+        if (!rtData || rtData.error) {
+          routeStatus.textContent = `경로 조회 안내: ${(rtData && rtData.error) || 'ODsay API 오류'}`;
+          lastSummary = `${destName}까지의 버스 경로를 지금은 불러오지 못했습니다. 아래 카카오맵으로 길찾기 버튼을 누르면 실시간 안내를 볼 수 있습니다.` + destNearbyText;
+          return;
+        }
+
+        const routes = Array.isArray(rtData.routes) ? rtData.routes : [];
         if (routes.length === 0) {
           routeStatus.textContent = '검색된 대중교통 경로가 없습니다.';
-          if (destNearbyText) lastSummary = `${dest.place_name} 주변 큰 건물로는 ${destLandmarks.slice(0, 3).map(d => d.place_name).join(', ')} 등이 있습니다.`;
+          lastSummary = `${destName}까지 검색된 대중교통 경로가 없습니다.` + destNearbyText + kakaoHintText;
           return;
         }
 
-        routeStatus.textContent = `목적지: ${dest.place_name} (추천 경로 ${routes.length}건)`;
+        // 정상 routes가 있을 때만 캐시에 저장
+        writeRouteCache(cacheKey, routes, destName);
 
-        resultsEl.innerHTML = routes.map((r, i) => {
-          const badgeHtml = r.isDirect
-            ? `<span class="badge badge-direct">한 번에 감 (직행)</span>`
-            : `<span class="badge badge-transfer">${r.transferCount}회 환승 필요</span>`;
-
-          const stepsHtml = r.steps.map(s => `
-            <div class="step-box">
-              <strong>[${s.mode} ${s.line}]</strong><br />
-              타는 곳: <strong>${s.startName}</strong><br />
-              내리는 곳: <strong>${s.endName}</strong> (${s.stationCount}정류장 이동 · 약 ${s.sectionTime}분)
-            </div>
-          `).join('');
-
-          return `
-            <div class="route-card">
-              <div class="route-header">
-                ${badgeHtml}
-                <span style="font-weight:800; color:#1e3a8a;">약 ${r.totalTime}분 · ${r.payment.toLocaleString()}원</span>
-              </div>
-              ${stepsHtml}
-            </div>
-          `;
-        }).join('');
-
-        const first = routes[0];
-        const firstStep = first.steps[0];
-        if (firstStep) {
-          lastSummary = (first.isDirect
-            ? `${dest.place_name}까지 한 번에 가는 직행 경로입니다. ${firstStep.startName} 정류장에서 ${firstStep.line}번을 타고 ${firstStep.endName}에서 내리세요. 약 ${first.totalTime}분 걸립니다.`
-            : `${dest.place_name}까지 ${first.transferCount}번 환승해야 합니다. 먼저 ${firstStep.startName} 정류장에서 ${firstStep.line}번을 타세요. 약 ${first.totalTime}분 걸립니다.`) + destNearbyText;
-        } else {
-          lastSummary = `${dest.place_name}까지 가는 경로를 찾았습니다. 약 ${first.totalTime}분 걸립니다.` + destNearbyText;
-        }
+        routeStatus.textContent = `목적지: ${destName} (추천 경로 ${routes.length}건)`;
+        resultsEl.innerHTML = renderRouteCards(routes);
+        lastSummary = buildRouteSummary(routes, destName) + destNearbyText + kakaoHintText;
       } catch (e) {
         routeStatus.textContent = '경로를 불러오는 중 오류가 발생했습니다.';
       }
