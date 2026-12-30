@@ -93,6 +93,66 @@ export default async function handler(req, res) {
         uniqueRows.push(st);
       });
 
+      // 3-1. v13: 정류장 이름(query)으로 수원시 전체 정류소(1,516곳)에서 stationId 찾기
+      //      좌표(x,y)가 함께 있으면 가까운 순, 없으면 이름이 정확히 같은 곳을 먼저 정렬 (최대 10곳)
+      if (query && String(query).trim()) {
+        const normStopName = s => String(s || '').toLowerCase().replace(/[\s().]/g, '');
+        const qNorm = normStopName(query);
+        if (qNorm) {
+          const hasCoord = !!(x && y && isFinite(Number(x)) && isFinite(Number(y)));
+          const lat1 = Number(y);
+          const lon1 = Number(x);
+          const toRad = d => (d * Math.PI) / 180;
+          const calcDist = (lat2, lon2) => {
+            const R = 6371000;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a =
+              Math.sin(dLat / 2) ** 2 +
+              Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+            return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+          };
+
+          const matched = uniqueRows
+            .filter(st => st && st.STATION_ID != null)
+            .map(st => {
+              const n = normStopName(st.STATION_NM_INFO);
+              if (!n) return null;
+              const exact = n === qNorm;
+              const contains = !exact && (n.includes(qNorm) || (n.length >= 2 && qNorm.includes(n)));
+              if (!exact && !contains) return null;
+              const lat = Number(st.WGS84_LAT);
+              const lng = Number(st.WGS84_LOGT);
+              const hasLatLng = !!(st.WGS84_LAT && st.WGS84_LOGT && isFinite(lat) && isFinite(lng));
+              const distance = hasCoord && hasLatLng ? calcDist(lat, lng) : null;
+              return {
+                name: st.STATION_NM_INFO,
+                stationId: st.STATION_ID,
+                mobileNo: st.MOBILE_NO_INFO || '',
+                lat: hasLatLng ? lat : null,
+                lng: hasLatLng ? lng : null,
+                distance,
+                crossRoad: distance != null ? distance >= 150 : false,
+                exact
+              };
+            })
+            .filter(Boolean);
+
+          if (hasCoord) {
+            matched.sort((a, b) => {
+              const da = a.distance == null ? Number.MAX_SAFE_INTEGER : a.distance;
+              const db = b.distance == null ? Number.MAX_SAFE_INTEGER : b.distance;
+              return da - db;
+            });
+          } else {
+            matched.sort((a, b) => Number(b.exact) - Number(a.exact));
+          }
+
+          const stops = matched.slice(0, 10).map(({ exact, ...rest }) => rest);
+          return res.status(200).json({ stops, totalStops: total, fetchedStops: uniqueRows.length, pagesFetched });
+        }
+      }
+
       if (x && y) {
         const lat1 = Number(y);
         const lon1 = Number(x);
