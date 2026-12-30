@@ -130,32 +130,41 @@ export default async function handler(req, res) {
       return res.status(200).json({ stops: uniqueRows.slice(0, 20), totalStops: total, fetchedStops: uniqueRows.length, pagesFetched });
     }
 
-    // 4. 실시간 버스 도착정보 조회 (공공데이터포털) - XML <busArrivalList> 간단 파싱
+    // 4. 실시간 버스 도착정보 조회 (공공데이터포털 v2 JSON)
     if (type === 'arrival') {
       if (!stationId) {
         return res.status(400).json({ error: 'stationId가 필요합니다.' });
       }
-      const url = `https://apis.data.go.kr/6410000/busarrivalservice/getBusArrivalList?serviceKey=${process.env.DATA_GO_KR_KEY}&stationId=${encodeURIComponent(stationId)}`;
+      const rawKey = (process.env.DATA_GO_KR_KEY || '').trim();
+      // 공공데이터포털 키가 Encoding/Decoding 어느 쪽으로 저장돼 있어도 안전하게 처리
+      const encodedKey = rawKey.includes('%') ? rawKey : encodeURIComponent(rawKey);
+      const url = `https://apis.data.go.kr/6410000/busarrivalservice/v2/getBusArrivalListv2?format=json&serviceKey=${encodedKey}&stationId=${encodeURIComponent(stationId)}`;
       const r = await fetch(url);
-      const xml = await r.text();
-      const arrivals = [];
-      const hasError = /<(errMsg|errorMsg|returnAuthMsg|returnReasonCode)>|SERVICE ERROR/i.test(xml);
-      if (!hasError) {
-        const blockRe = /<busArrivalList>([\s\S]*?)<\/busArrivalList>/g;
-        let bm;
-        while ((bm = blockRe.exec(xml))) {
-          const block = bm[1];
-          const item = {};
-          const tagRe = /<([A-Za-z0-9_]+)>([\s\S]*?)<\/\1>/g;
-          let m;
-          while ((m = tagRe.exec(block))) {
-            item[m[1]] = m[2].trim();
-          }
-          if (!item.routeName) item.routeName = item.routeNm || '';
-          arrivals.push(item);
-        }
+      const text = await r.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        data = null;
       }
-      return res.status(200).json({ arrivals, hasRaw: xml.length > 0 });
+      if (!data) {
+        let safePreview = text.slice(0, 200).replace(/serviceKey=[^&\s"'<>]+/gi, 'serviceKey=***');
+        if (encodedKey) safePreview = safePreview.split(encodedKey).join('***');
+        if (rawKey) safePreview = safePreview.split(rawKey).join('***');
+        return res.status(200).json({ arrivals: [], hasRaw: true, errorPreview: safePreview });
+      }
+      const rawList = data?.response?.msgBody?.busArrivalList;
+      const list = Array.isArray(rawList) ? rawList : (rawList ? [rawList] : []);
+      const items = list.map(item => ({
+        routeId: String(item.routeId || ''),
+        routeName: String(item.routeName || item.routeId || ''),
+        predictTime1: item.predictTime1 != null ? String(item.predictTime1) : '',
+        locationNo1: item.locationNo1 != null ? String(item.locationNo1) : '',
+        predictTime2: item.predictTime2 != null ? String(item.predictTime2) : '',
+        locationNo2: item.locationNo2 != null ? String(item.locationNo2) : '',
+        plateNo1: item.plateNo1 || ''
+      }));
+      return res.status(200).json({ arrivals: items, hasRaw: items.length > 0 });
     }
 
     // 5. ODsay 대중교통 길찾기 (직행 / 환승 판별)
