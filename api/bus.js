@@ -36,12 +36,51 @@ export default async function handler(req, res) {
       return res.status(200).json({ documents: results });
     }
 
-    // 3. 주변 버스정류소 조회 (경기데이터드림) - 내 좌표 기준 가까운 순 정렬
+    // 3. 주변 버스정류소 조회 (경기데이터드림) - 수원시 전체를 불러와 내 좌표 기준 가까운 순 정렬
     if (type === 'stops') {
-      const url = `https://openapi.gg.go.kr/BusStation?KEY=${process.env.GG_DATA_KEY}&Type=json&pSize=500&SIGUN_NM=수원시`;
-      const r = await fetch(url);
-      const data = await r.json();
-      const rows = data?.BusStation?.[1]?.row || [];
+      const fetchStationPage = async (pIndex, pSize) => {
+        const url = `https://openapi.gg.go.kr/BusStation?KEY=${process.env.GG_DATA_KEY}&Type=json&pSize=${pSize}&pIndex=${pIndex}&SIGUN_NM=${encodeURIComponent('수원시')}`;
+        const r = await fetch(url);
+        const data = await r.json().catch(() => ({}));
+        const head = data?.BusStation?.[0]?.head?.[0] || {};
+        const pageRows = data?.BusStation?.[1]?.row || [];
+        return { total: Number(head.list_total_count) || 0, rows: pageRows };
+      };
+
+      // 1페이지를 1000건으로 먼저 호출하고, list_total_count를 보고 남은 페이지를 동적으로 병렬 조회
+      const PAGE_SIZE = 1000;
+      let first = await fetchStationPage(1, PAGE_SIZE);
+      if (!first.rows.length && !first.total) {
+        // pSize=1000이 거부되거나 빈 응답이면 500건으로 재시도
+        first = await fetchStationPage(1, 500);
+      }
+
+      let rows = first.rows.slice();
+      const total = first.total || rows.length;
+      let pagesFetched = 1;
+      if (rows.length > 0 && total > rows.length) {
+        // API가 실제로 돌려준 1페이지 건수를 페이지 크기로 삼아 추가 페이지 수 계산
+        const pageSize = Math.min(PAGE_SIZE, rows.length) || PAGE_SIZE;
+        const totalPages = Math.ceil(total / pageSize);
+        const rest = [];
+        for (let pIndex = 2; pIndex <= totalPages; pIndex++) {
+          rest.push(fetchStationPage(pIndex, pageSize));
+        }
+        const pages = await Promise.all(rest);
+        for (const page of pages) rows.push(...page.rows);
+        pagesFetched += rest.length;
+      }
+
+      // 중복 STATION_ID 제거
+      const seen = new Set();
+      const uniqueRows = [];
+      rows.forEach((st, i) => {
+        if (!st) return;
+        const key = st.STATION_ID != null ? String(st.STATION_ID) : `__row_${i}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        uniqueRows.push(st);
+      });
 
       if (x && y) {
         const lat1 = Number(y);
@@ -57,7 +96,7 @@ export default async function handler(req, res) {
           return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
         };
 
-        const nearby = rows
+        const nearby = uniqueRows
           .filter(st => st.WGS84_LAT && st.WGS84_LOGT)
           .map(st => ({
             name: st.STATION_NM_INFO,
@@ -70,10 +109,10 @@ export default async function handler(req, res) {
           .sort((a, b) => a.distance - b.distance)
           .slice(0, 6);
 
-        return res.status(200).json({ stops: nearby });
+        return res.status(200).json({ stops: nearby, totalStops: total, fetchedStops: uniqueRows.length, pagesFetched });
       }
 
-      return res.status(200).json({ stops: rows.slice(0, 20) });
+      return res.status(200).json({ stops: uniqueRows.slice(0, 20), totalStops: total, fetchedStops: uniqueRows.length, pagesFetched });
     }
 
     // 4. 실시간 버스 도착정보 조회 (공공데이터포털)
