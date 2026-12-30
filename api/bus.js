@@ -168,7 +168,8 @@ export default async function handler(req, res) {
 
       const r = await fetch(url, {
         headers: {
-          Referer: 'https://suwon-easy-bus.vercel.app'
+          Referer: 'https://suwon-easy-bus.vercel.app/',
+          Origin: 'https://suwon-easy-bus.vercel.app'
         }
       });
       const data = await r.json();
