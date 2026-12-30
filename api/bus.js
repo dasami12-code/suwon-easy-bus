@@ -1,5 +1,5 @@
 export default async function handler(req, res) {
-  const { type, query, x, y, stationId } = req.query;
+  const { type, query, x, y, sx, sy, ex, ey, stationId } = req.query;
 
   try {
     // 0. 프론트엔드에서 사용할 카카오 지도 JS 키 전달
@@ -12,6 +12,16 @@ export default async function handler(req, res) {
     // 1. 도로명·지번 주소 → 정확한 위도/경도 변환 (카카오 로컬)
     if (type === 'address') {
       const url = `https://dapi.kakao.com/v2/local/search/address.json?query=${encodeURIComponent(query)}`;
+      const r = await fetch(url, {
+        headers: { Authorization: `KakaoAK ${process.env.KAKAO_REST_API_KEY}` }
+      });
+      const data = await r.json();
+      return res.status(200).json(data);
+    }
+
+    // 1-1. 목적지 장소명/키워드 → 좌표 변환 (예: 수원역, 아주대병원)
+    if (type === 'keyword') {
+      const url = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(query)}&size=3`;
       const r = await fetch(url, {
         headers: { Authorization: `KakaoAK ${process.env.KAKAO_REST_API_KEY}` }
       });
@@ -146,6 +156,73 @@ export default async function handler(req, res) {
         }
       }
       return res.status(200).json({ arrivals, hasRaw: xml.length > 0 });
+    }
+
+    // 5. ODsay 대중교통 길찾기 (직행 / 환승 판별)
+    if (type === 'route') {
+      if (!sx || !sy || !ex || !ey) {
+        return res.status(400).json({ error: '출발지/도착지 좌표가 필요합니다.' });
+      }
+      const apiKey = encodeURIComponent(process.env.ODSAY_API_KEY || '');
+      const url = `https://api.odsay.com/v1/api/searchPubTransPathT?SX=${sx}&SY=${sy}&EX=${ex}&EY=${ey}&apiKey=${apiKey}`;
+
+      const r = await fetch(url, {
+        headers: {
+          Referer: 'https://suwon-easy-bus.vercel.app'
+        }
+      });
+      const data = await r.json();
+
+      if (data.error) {
+        return res.status(200).json({ error: data.error.msg || 'ODsay API 오류', rawError: data.error });
+      }
+
+      const paths = data?.result?.path || [];
+      const summary = paths.slice(0, 3).map(p => {
+        const info = p.info || {};
+        const totalTime = info.totalTime || 0;
+        const payment = info.payment || 0;
+        const busTransitCount = info.busTransitCount || 0;
+        const subwayTransitCount = info.subwayTransitCount || 0;
+        const totalTransits = Math.max(0, busTransitCount + subwayTransitCount - 1);
+
+        const steps = (p.subPath || [])
+          .filter(sp => sp.trafficType === 1 || sp.trafficType === 2)
+          .map(sp => {
+            if (sp.trafficType === 2) {
+              const busNos = (sp.lane || []).map(l => l.busNo).filter(Boolean).join(', ');
+              return {
+                mode: '버스',
+                line: busNos || '버스',
+                startName: sp.startName || '',
+                endName: sp.endName || '',
+                stationCount: sp.stationCount || 0,
+                sectionTime: sp.sectionTime || 0
+              };
+            } else {
+              const subName = (sp.lane || []).map(l => l.name).filter(Boolean).join(', ');
+              return {
+                mode: '지하철',
+                line: subName || '지하철',
+                startName: sp.startName || '',
+                endName: sp.endName || '',
+                stationCount: sp.stationCount || 0,
+                sectionTime: sp.sectionTime || 0
+              };
+            }
+          });
+
+        return {
+          pathType: p.pathType,
+          totalTime,
+          payment,
+          transferCount: totalTransits,
+          isDirect: totalTransits === 0,
+          steps
+        };
+      });
+
+      return res.status(200).json({ routes: summary });
     }
 
     return res.status(400).json({ error: '알 수 없는 요청입니다.' });
