@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수원 편한버스</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+      background: #f0f4fa;
+      color: #0f172a;
+      font-size: 20px;
+      line-height: 1.5;
+    }
+    header {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 18px 16px;
+      text-align: center;
+    }
+    header h1 { font-size: 28px; font-weight: 800; }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      border: 2px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+    }
+    label {
+      display: block;
+      font-size: 22px;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 8px;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 14px;
+      font-size: 20px;
+      border: 2px solid #1d4ed8;
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    button {
+      width: 100%;
+      padding: 16px;
+      font-size: 22px;
+      font-weight: 800;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .btn-primary { background: #1d4ed8; color: #fff; }
+    .btn-green { background: #15803d; color: #fff; margin-top: 8px; }
+    #map {
+      width: 100%;
+      height: 360px;
+      border-radius: 12px;
+      border: 2px solid #1d4ed8;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      color: #334155;
+      font-weight: 700;
+    }
+    .landmark-list {
+      margin-top: 12px;
+      list-style: none;
+    }
+    .landmark-list li {
+      background: #eff6ff;
+      border: 1.5px solid #93c5fd;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 8px;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .badge {
+      display: inline-block;
+      background: #1d4ed8;
+      color: #fff;
+      font-size: 16px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-right: 6px;
+    }
+    .status {
+      margin-top: 10px;
+      font-size: 19px;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>수원 편한버스</h1>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <label for="homeAddress">우리 집 정확한 주소</label>
+      <input type="text" id="homeAddress" placeholder="예: 수원시 권선구 구운로 12" />
+      <button class="btn-primary" onclick="searchHome()">주소 저장하고 주변 찾기</button>
+      <button class="btn-green" onclick="speakSummary()">소리로 안내 듣기</button>
+      <div id="status" class="status"></div>
+    </div>
+
+    <div class="card">
+      <label>큰 건물·상호 중심 지도</label>
+      <div id="map">주소를 저장하면 주변의 큰 건물과 정류장을 표시합니다.</div>
+    </div>
+
+    <div class="card">
+      <label>집 주변 큰 건물·상호</label>
+      <ul id="landmarks" class="landmark-list">
+        <li>아직 검색된 정보가 없습니다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    let lastSummary = '우리 집 주소를 입력하고 주소 저장 버튼을 눌러주세요.';
+
+    window.addEventListener('load', () => {
+      const saved = localStorage.getItem('suwon_home_address');
+      if (saved) {
+        document.getElementById('homeAddress').value = saved;
+      }
+    });
+
+    async function searchHome() {
+      const query = document.getElementById('homeAddress').value.trim();
+      const statusEl = document.getElementById('status');
+      const listEl = document.getElementById('landmarks');
+      const mapEl = document.getElementById('map');
+
+      if (!query) {
+        statusEl.textContent = '주소를 먼저 입력해 주세요.';
+        return;
+      }
+
+      statusEl.textContent = '주소를 확인하고 있습니다...';
+      localStorage.setItem('suwon_home_address', query);
+
+      try {
+        const addrRes = await fetch(`/api/bus?type=address&query=${encodeURIComponent(query)}`);
+        const addrData = await addrRes.json();
+
+        if (!addrData.documents || addrData.documents.length === 0) {
+          statusEl.textContent = '주소를 찾지 못했습니다. 도로명 주소로 다시 입력해 주세요.';
+          return;
+        }
+
+        const place = addrData.documents[0];
+        const x = place.x;
+        const y = place.y;
+
+        statusEl.textContent = `저장 완료: ${place.address_name}`;
+        mapEl.textContent = `우리 집 좌표 확인 완료\n(${Number(y).toFixed(4)}, ${Number(x).toFixed(4)})\n주변 큰 건물과 상호를 아래에 크게 표시했습니다.`;
+
+        const lmRes = await fetch(`/api/bus?type=landmarks&x=${x}&y=${y}`);
+        const lmData = await lmRes.json();
+
+        if (lmData.documents && lmData.documents.length > 0) {
+          listEl.innerHTML = lmData.documents.map(item => `
+            <li>
+              <span class="badge">${item.category_group_name || '건물'}</span>
+              ${item.place_name} (${item.distance}m)
+            </li>
+          `).join('');
+
+          const topNames = lmData.documents.slice(0, 3).map(d => `${d.place_name} ${d.distance}미터`).join(', ');
+          lastSummary = `${place.address_name} 기준으로 주변 큰 건물은 ${topNames} 입니다.`;
+        } else {
+          listEl.innerHTML = '<li>반경 500m 안에 큰 건물이 없습니다.</li>';
+          lastSummary = `${place.address_name} 반경 500미터 안에 큰 건물이 없습니다.`;
+        }
+      } catch (e) {
+        statusEl.textContent = '불러오는 중 오류가 발생했습니다. Vercel 환경변수를 확인해 주세요.';
+      }
+    }
+
+    function speakSummary() {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(lastSummary);
+      utter.lang = 'ko-KR';
+      utter.rate = 0.9;
+      window.speechSynthesis.speak(utter);
+    }
+  </script>
+</body>
+</html>
