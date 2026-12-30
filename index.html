@@ -325,6 +325,148 @@
       border-left: 2px solid #1d4ed8;
       border-radius: 0;
     }
+    /* v10: 자주 타는 버스 저장·도착 확인 */
+    .saved-buses-sub {
+      font-size: 17px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 10px;
+    }
+    .saved-bus-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .saved-bus-chip {
+      display: flex;
+      align-items: stretch;
+      max-width: 100%;
+      background: #eff6ff;
+      border: 2.5px solid #1d4ed8;
+      border-radius: 999px;
+      overflow: hidden;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.10);
+    }
+    .saved-bus-main {
+      width: auto;
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 52px;
+      padding: 12px 18px;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.3;
+      color: #1e3a8a;
+      background: transparent;
+      border-radius: 0;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .saved-bus-del {
+      width: auto;
+      flex: 0 0 auto;
+      min-height: 52px;
+      padding: 0 14px;
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1;
+      color: #dc2626;
+      background: #fff;
+      border-left: 2px solid #1d4ed8;
+      border-radius: 0;
+    }
+    .saved-bus-arrival {
+      margin-top: 8px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 2px solid #1d4ed8;
+      background: #f8fafc;
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .bus-arrival-main {
+      font-size: 24px;
+      font-weight: 800;
+      color: #15803d;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .bus-arrival-sub {
+      margin-top: 4px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #334155;
+      overflow-wrap: anywhere;
+    }
+    .bus-arrival-guide {
+      font-size: 19px;
+      font-weight: 700;
+      color: #1e3a8a;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .btn-bus-kakao {
+      display: block;
+      margin-top: 10px;
+      background: #fee500;
+      color: #1f2937;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px 10px;
+      border-radius: 12px;
+      border: 2.5px solid #1f2937;
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .btn-save-bus {
+      width: 100%;
+      margin-top: 12px;
+      min-height: 48px;
+      padding: 10px 12px;
+      font-size: 19px;
+      font-weight: 800;
+      background: #eff6ff;
+      color: #1e3a8a;
+      border: 2px solid #1d4ed8;
+      border-radius: 12px;
+    }
+    .save-bus-note {
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: 800;
+      color: #15803d;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+    .saved-bus-add-toggle {
+      width: auto;
+      margin-top: 14px;
+      padding: 8px 14px;
+      font-size: 17px;
+      font-weight: 800;
+      background: #fff;
+      color: #1d4ed8;
+      border: 2px solid #1d4ed8;
+      border-radius: 10px;
+    }
+    .saved-bus-add-form {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1.5px dashed #93c5fd;
+      border-radius: 12px;
+      background: #f8fafc;
+    }
+    .saved-bus-add-form input[type="text"] {
+      font-size: 19px;
+      padding: 12px;
+    }
+    .saved-bus-add-form .btn-primary {
+      font-size: 19px;
+      padding: 12px;
+      min-height: 48px;
+    }
   </style>
 </head>
 <body>
@@ -340,6 +482,20 @@
       <button class="btn-primary" onclick="searchHome()">주소 저장하고 주변 찾기</button>
       <button class="btn-green" onclick="speakSummary()">소리로 안내 듣기</button>
       <div id="status" class="status"></div>
+    </div>
+
+    <!-- v10: 자주 타는 버스 (저장된 버스가 1개 이상일 때만 표시) -->
+    <div class="card" id="savedBusesCard" style="display:none;">
+      <div class="card-title">자주 타는 버스</div>
+      <div class="saved-buses-sub">누르면 언제 오는지 바로 확인해요</div>
+      <div id="savedBusList" class="saved-bus-list"></div>
+      <button type="button" id="savedBusAddToggle" class="saved-bus-add-toggle" onclick="toggleSavedBusForm()">＋ 다른 버스 직접 추가</button>
+      <div id="savedBusAddForm" class="saved-bus-add-form" style="display:none;">
+        <input type="text" id="savedBusLineInput" placeholder="버스 번호 (예: 11-1)" />
+        <input type="text" id="savedBusStationInput" placeholder="정류장 이름 (예: 서수원버스터미널)" />
+        <button type="button" class="btn-primary" onclick="addSavedBusManual()">저장</button>
+        <div id="savedBusAddStatus" class="status"></div>
+      </div>
     </div>
 
     <!-- 2. 목적지 입력 → 직행/환승 길찾기 -->
@@ -390,6 +546,7 @@
         document.getElementById('homeAddress').value = saved;
       }
       renderSavedDests();
+      renderSavedBuses();
       await loadKakaoSdk();
     });
 
@@ -652,12 +809,21 @@
             <div class="boarding-name">${escapeHtml(g.name)}</div>
             <div class="boarding-lines">🚌 ${escapeHtml(g.linesText)}</div>
             <div class="stop-meta">${meta}</div>
+            <button type="button" class="btn-save-bus" id="savebus-${idx}">⭐ 자주 타는 버스로 저장</button>
+            <div class="save-bus-note" id="savebus-note-${idx}" style="display:none;"></div>
             <div id="arr-${idx}" class="arrival-box" style="display:none;"></div>
           </li>
         `;
       }).join('');
 
       groups.forEach((g, idx) => {
+        const saveBtn = document.getElementById(`savebus-${idx}`);
+        if (saveBtn) {
+          saveBtn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            saveBoardingStopBuses(g, idx);
+          });
+        }
         if (!g.stationId) return;
         const el = document.getElementById(`board-${idx}`);
         if (el) el.addEventListener('click', () => loadArrival(g.stationId, `arr-${idx}`, g.name));
@@ -815,6 +981,199 @@
         listEl.appendChild(chip);
       });
       wrap.style.display = 'block';
+    }
+
+    // ── v10: 자주 타는 버스 (기기별 localStorage, 최대 8개) ──
+    const SAVED_BUSES_KEY = 'suwon_saved_buses_v1';
+    const SAVED_BUSES_MAX = 8;
+
+    function normalizeBusLine(line) {
+      return String(line || '').replace(/\(.*?\)/g, '').replace(/\s+/g, '').replace(/번$/, '').trim();
+    }
+
+    function formatBusLine(line) {
+      const s = String(line || '').trim();
+      if (!s) return '';
+      return /번$/.test(s) ? s : `${s}번`;
+    }
+
+    function readSavedBuses() {
+      try {
+        const raw = localStorage.getItem(SAVED_BUSES_KEY);
+        if (!raw) return [];
+        const list = JSON.parse(raw);
+        if (!Array.isArray(list)) return [];
+        return list.filter(it => it && typeof it.line === 'string' && it.line.trim()
+          && typeof it.stationName === 'string' && it.stationName.trim());
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function writeSavedBuses(list) {
+      try {
+        localStorage.setItem(SAVED_BUSES_KEY, JSON.stringify(list));
+      } catch (e) {
+        // 저장 공간 부족·시크릿 모드 등에서는 저장 없이 계속 동작
+      }
+    }
+
+    function saveBus(line, stationName, stationId) {
+      const ln = String(line || '').trim();
+      const sn = String(stationName || '').trim();
+      if (!ln || !sn) return false;
+      const want = normalizeBusLine(ln);
+      const list = readSavedBuses().filter(it =>
+        !(it.stationName === sn && normalizeBusLine(it.line) === want));
+      list.unshift({
+        line: ln,
+        stationName: sn,
+        stationId: stationId ? String(stationId) : '',
+        savedAt: Date.now()
+      });
+      writeSavedBuses(list.slice(0, SAVED_BUSES_MAX));
+      renderSavedBuses();
+      return true;
+    }
+
+    function deleteSavedBus(stationName, line) {
+      const list = readSavedBuses().filter(it => !(it.stationName === stationName && it.line === line));
+      writeSavedBuses(list);
+      renderSavedBuses();
+    }
+
+    function saveBoardingStopBuses(g, idx) {
+      if (!g) return;
+      const rawTokens = (Array.isArray(g.tokens) && g.tokens.length > 0)
+        ? g.tokens
+        : [String(g.linesText || '').replace(/^🚌\s*/, '').replace(/번$/, '')];
+      const lines = [];
+      rawTokens.forEach(t => {
+        const ln = String(t).replace(/\(.*?\)/g, '').trim();
+        if (ln && !lines.includes(ln)) lines.push(ln);
+      });
+      if (lines.length === 0) return;
+      // 화면에 보이는 버스 순서 그대로 저장되도록 역순으로 unshift
+      for (let i = lines.length - 1; i >= 0; i--) {
+        saveBus(lines[i], g.name, g.stationId || '');
+      }
+      const note = document.getElementById(`savebus-note-${idx}`);
+      if (note) {
+        note.textContent = '저장됨! [자주 타는 버스]에서 언제 오는지 확인하세요.';
+        note.style.display = 'block';
+      }
+    }
+
+    function toggleSavedBusForm() {
+      const form = document.getElementById('savedBusAddForm');
+      const toggle = document.getElementById('savedBusAddToggle');
+      if (!form) return;
+      const open = form.style.display === 'none';
+      form.style.display = open ? 'block' : 'none';
+      if (toggle) toggle.textContent = open ? '✕ 직접 추가 닫기' : '＋ 다른 버스 직접 추가';
+    }
+
+    function addSavedBusManual() {
+      const lineEl = document.getElementById('savedBusLineInput');
+      const stationEl = document.getElementById('savedBusStationInput');
+      const st = document.getElementById('savedBusAddStatus');
+      const line = lineEl.value.trim();
+      const station = stationEl.value.trim();
+      if (!line || !station) {
+        st.textContent = '버스 번호와 정류장 이름을 모두 입력해 주세요.';
+        return;
+      }
+      saveBus(line, station, '');
+      st.textContent = '저장됨!';
+      lineEl.value = '';
+      stationEl.value = '';
+    }
+
+    function renderSavedBuses() {
+      const wrap = document.getElementById('savedBusesCard');
+      const listEl = document.getElementById('savedBusList');
+      if (!wrap || !listEl) return;
+      const buses = readSavedBuses();
+      listEl.innerHTML = '';
+      if (buses.length === 0) {
+        wrap.style.display = 'none';
+        return;
+      }
+      buses.forEach(item => {
+        const itemEl = document.createElement('div');
+        itemEl.className = 'saved-bus-item';
+
+        const chip = document.createElement('div');
+        chip.className = 'saved-bus-chip';
+
+        const mainBtn = document.createElement('button');
+        mainBtn.type = 'button';
+        mainBtn.className = 'saved-bus-main';
+        mainBtn.textContent = `${formatBusLine(item.line)} · ${item.stationName}`;
+        mainBtn.addEventListener('click', () => showSavedBusArrival(item, itemEl));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'saved-bus-del';
+        delBtn.textContent = '×';
+        delBtn.setAttribute('aria-label', `${formatBusLine(item.line)} ${item.stationName} 삭제`);
+        delBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          deleteSavedBus(item.stationName, item.line);
+        });
+
+        chip.appendChild(mainBtn);
+        chip.appendChild(delBtn);
+        itemEl.appendChild(chip);
+        listEl.appendChild(itemEl);
+      });
+      wrap.style.display = 'block';
+    }
+
+    async function showSavedBusArrival(item, itemEl) {
+      let box = itemEl.querySelector('.saved-bus-arrival');
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'saved-bus-arrival';
+        itemEl.appendChild(box);
+      }
+      box.style.display = 'block';
+
+      const lineLabel = formatBusLine(item.line);
+      const kakaoUrl = `https://map.kakao.com/link/search/${encodeURIComponent(item.stationName + ' 정류장')}`;
+      const linkHtml = `<a class="btn-bus-kakao" href="${kakaoUrl}" target="_blank" rel="noopener noreferrer">🗺️ 카카오맵에서 ${escapeHtml(item.stationName)} 정류장 보기</a>`;
+      const failHtml = `<div class="bus-arrival-guide">실시간 도착 정보를 아직 불러올 수 없어요.<br />아래 카카오맵에서 바로 확인해 주세요.</div>${linkHtml}`;
+      const failSummary = `${lineLabel} ${item.stationName} 정류장의 실시간 도착 정보를 아직 불러올 수 없어요. 카카오맵에서 바로 확인해 주세요.`;
+
+      if (!item.stationId) {
+        box.innerHTML = failHtml;
+        lastSummary = failSummary;
+        return;
+      }
+
+      box.innerHTML = `${escapeHtml(lineLabel)} 실시간 도착 정보를 불러오는 중...`;
+      try {
+        const res = await fetch(`/api/bus?type=arrival&stationId=${encodeURIComponent(item.stationId)}`);
+        const data = await res.json();
+        const list = Array.isArray(data.arrivals) ? data.arrivals : [];
+        const want = normalizeBusLine(item.line);
+        const hit = list.find(b => normalizeBusLine(b.routeName) === want) || null;
+        if (!hit) {
+          box.innerHTML = failHtml;
+          lastSummary = failSummary;
+          return;
+        }
+        const minText = hit.predictTime1 ? `${hit.predictTime1}분 후 도착` : '곧 도착';
+        const locNo = (hit.locationNo1 === undefined || hit.locationNo1 === null) ? '' : String(hit.locationNo1).trim();
+        const msg = `${minText}${locNo ? ` · ${locNo}정거장 전` : ''}`;
+        box.innerHTML =
+          `<div class="bus-arrival-main">🚌 ${escapeHtml(lineLabel)} ${escapeHtml(msg)}</div>` +
+          `<div class="bus-arrival-sub">${escapeHtml(item.stationName)} 정류장</div>` + linkHtml;
+        lastSummary = `${item.stationName} 정류장 ${lineLabel} 버스는 ${msg}입니다.`;
+      } catch (e) {
+        box.innerHTML = failHtml;
+        lastSummary = failSummary;
+      }
     }
 
     function renderKakaoMapCard(destName, ex, ey) {
