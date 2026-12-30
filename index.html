@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>수원 편한버스</title>
+  <meta property="og:title" content="수원 편한버스" />
+  <meta property="og:description" content="어르신도 큰 글씨·음성으로 쉽게 보는 수원 집 주변 버스·큰 건물 지도" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://suwon-easy-bus.vercel.app" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -61,7 +65,7 @@
     .btn-green { background: #15803d; color: #fff; margin-top: 8px; }
     #map {
       width: 100%;
-      height: 380px;
+      height: 360px;
       border-radius: 12px;
       border: 2px solid #1d4ed8;
       background: #e2e8f0;
@@ -79,15 +83,20 @@
     .info-list li {
       background: #eff6ff;
       border: 1.5px solid #93c5fd;
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 8px;
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
       font-size: 20px;
       font-weight: 700;
     }
     .info-list li.stop-item {
-      background: #f0fdf4;
-      border-color: #86efac;
+      background: #f8fafc;
+      border: 2px solid #1d4ed8;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .info-list li.stop-item:hover {
+      background: #eff6ff;
     }
     .badge {
       display: inline-block;
@@ -98,7 +107,23 @@
       border-radius: 6px;
       margin-right: 6px;
     }
-    .badge-stop { background: #15803d; }
+    .badge-same { background: #15803d; }
+    .badge-cross { background: #ea580c; }
+    .stop-meta {
+      font-size: 18px;
+      color: #334155;
+      margin-top: 4px;
+      font-weight: 600;
+    }
+    .arrival-box {
+      margin-top: 10px;
+      padding: 12px;
+      background: #fff;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 19px;
+      color: #0f172a;
+    }
     .status {
       margin-top: 10px;
       font-size: 19px;
@@ -162,6 +187,7 @@
 
     <div class="card">
       <label>집에서 가장 가까운 버스정류장</label>
+      <div style="font-size:17px; color:#475569; margin-bottom:6px;">정류장을 누르면 실시간 버스 도착정보가 나옵니다.</div>
       <ul id="stops" class="info-list">
         <li>주소를 검색하면 가장 가까운 정류장이 표시됩니다.</li>
       </ul>
@@ -262,14 +288,18 @@
           lmListEl.innerHTML = '<li>반경 500m 안에 큰 건물이 없습니다.</li>';
         }
 
-        // 가장 가까운 정류장 목록 표시
+        // 가장 가까운 정류장 목록 표시 (클릭 시 실시간 도착정보 조회)
         if (stops.length > 0) {
-          stopListEl.innerHTML = stops.map(st => {
+          stopListEl.innerHTML = stops.map((st, idx) => {
             const walkMin = Math.max(1, Math.round(st.distance / 60));
+            const crossBadge = st.crossRoad
+              ? `<span class="badge badge-cross">길 건너기 확인</span>`
+              : `<span class="badge badge-same">집 쪽 가까움</span>`;
             return `
-              <li class="stop-item">
-                <span class="badge badge-stop">정류장</span>
-                ${st.name} (${st.distance}m · 도보 약 ${walkMin}분)
+              <li class="stop-item" onclick="loadArrival('${st.stationId}', 'arr-${idx}', '${st.name.replace(/'/g, '')}')">
+                <div>${crossBadge} ${st.name}</div>
+                <div class="stop-meta">거리 ${st.distance}m · 도보 약 ${walkMin}분 (누르면 도착 버스 확인)</div>
+                <div id="arr-${idx}" class="arrival-box" style="display:none;"></div>
               </li>
             `;
           }).join('');
@@ -286,7 +316,7 @@
           : '';
         lastSummary = `${place.address_name} 기준입니다. ${closestStopText} ${topLmText}`;
 
-        // 카카오 지도 실제 그리기
+        // 카카오 지도 실제 그리기 (겹침 방지를 위해 대표 건물 3개, 가까운 정류장 3개만 표시)
         const sdkOk = await loadKakaoSdk();
         if (sdkOk) {
           mapEl.innerHTML = '';
@@ -296,7 +326,6 @@
             level: 3
           });
 
-          // 우리 집 큰 이름표
           new kakao.maps.CustomOverlay({
             map,
             position: center,
@@ -304,8 +333,7 @@
             yAnchor: 1.1
           });
 
-          // 큰 건물 이름표 (최대 5개만 깔끔하게 표시)
-          landmarks.slice(0, 5).forEach(item => {
+          landmarks.slice(0, 3).forEach(item => {
             new kakao.maps.CustomOverlay({
               map,
               position: new kakao.maps.LatLng(Number(item.y), Number(item.x)),
@@ -314,8 +342,7 @@
             });
           });
 
-          // 가까운 정류장 이름표 (최대 4개)
-          stops.slice(0, 4).forEach(st => {
+          stops.slice(0, 3).forEach(st => {
             new kakao.maps.CustomOverlay({
               map,
               position: new kakao.maps.LatLng(st.lat, st.lng),
@@ -328,6 +355,36 @@
         }
       } catch (e) {
         statusEl.textContent = '불러오는 중 오류가 발생했습니다. Vercel 환경변수를 확인해 주세요.';
+      }
+    }
+
+    async function loadArrival(stationId, boxId, stopName) {
+      const box = document.getElementById(boxId);
+      box.style.display = 'block';
+      box.innerHTML = '실시간 버스 도착정보를 불러오는 중...';
+
+      try {
+        const res = await fetch(`/api/bus?type=arrival&stationId=${encodeURIComponent(stationId)}`);
+        const data = await res.json();
+        const list = data.arrivals || [];
+
+        if (list.length === 0) {
+          box.innerHTML = '현재 도착 예정인 버스 정보가 없습니다.';
+          lastSummary = `${stopName} 정류장에 현재 도착 예정인 버스 정보가 없습니다.`;
+          return;
+        }
+
+        const top = list.slice(0, 4);
+        box.innerHTML = top.map(b => {
+          const minText = b.predictTime1 ? `${b.predictTime1}분 후 도착` : '도착 정보 없음';
+          const locText = b.locationNo1 ? `(${b.locationNo1}정류장 전)` : '';
+          return `<div style="margin-bottom:6px;">🚌 <strong>${b.routeName}번</strong> : ${minText} ${locText}</div>`;
+        }).join('');
+
+        const first = top[0];
+        lastSummary = `${stopName} 정류장입니다. 가장 빠른 버스는 ${first.predictTime1 || '잠시'}분 후 도착합니다.`;
+      } catch (e) {
+        box.innerHTML = '도착정보를 불러오는 중 오류가 발생했습니다.';
       }
     }
 
