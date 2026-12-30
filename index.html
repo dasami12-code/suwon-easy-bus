@@ -670,6 +670,30 @@
     }
     .stop-arrival-row:last-of-type { border-bottom: none; }
     .stop-arrival-row strong { color: #15803d; font-size: 23px; }
+    /* v13: 넓은 화면(PC·태블릿)에서는 왼쪽 메뉴를 상시 고정 사이드바로 노출 */
+    @media (min-width: 768px) {
+      .menu-btn { display: none; }
+      .drawer-overlay { display: none !important; }
+      .drawer {
+        width: 260px;
+        max-width: 260px;
+        transform: none;
+        visibility: visible;
+        transition: none;
+        z-index: 800;
+        padding: 20px 14px 24px;
+        border-right: 2px solid #cbd5e1;
+        box-shadow: 2px 0 14px rgba(15, 23, 42, 0.12);
+      }
+      .drawer.open { transform: none; visibility: visible; }
+      .drawer-close { display: none; }
+      .drawer-item { font-size: 20px; }
+      .drawer-title { font-size: 22px; }
+      header { margin-left: 260px; }
+      .view { margin-left: 260px; }
+      .view .container { max-width: 720px; padding: 20px 24px; }
+      body.drawer-open { overflow: auto; }
+    }
   </style>
 </head>
 <body>
@@ -793,9 +817,14 @@
     let homeCoords = null; // { x, y, name }
     let lastStops = []; // v8: 집 주변 정류장 6곳 데이터 (카드에는 숨기고 목적지 탑승 정류장 매칭에만 사용)
     let currentView = 'home';
+    const HOME_COORDS_KEY = 'suwon_home_coords_v1'; // v13: 저장해 둔 집 좌표 (정류장 이름 검색 시 가까운 순 정렬에 사용)
 
     // ── v12: 왼쪽 슬라이드 메뉴(드로어) + 화면 전환 ──
     const VIEW_NAMES = ['home', 'dests', 'stops', 'buses'];
+
+    function isWideMenu() {
+      return window.matchMedia('(min-width: 768px)').matches;
+    }
 
     function openDrawer() {
       const drawer = document.getElementById('drawer');
@@ -817,7 +846,8 @@
       if (!drawer || !overlay) return;
       drawer.classList.remove('open');
       overlay.classList.remove('open');
-      drawer.setAttribute('aria-hidden', 'true');
+      // v13: 넓은 화면에서는 메뉴가 항상 왼쪽에 보이므로 aria-hidden을 해제
+      drawer.setAttribute('aria-hidden', isWideMenu() ? 'false' : 'true');
       if (btn) btn.setAttribute('aria-expanded', 'false');
       document.body.classList.remove('drawer-open');
     }
@@ -858,6 +888,37 @@
       if (saved) {
         document.getElementById('homeAddress').value = saved;
       }
+      // v13: 저장해 둔 집 좌표 복원 (없으면 기존과 동일하게 null)
+      try {
+        const rawCoords = localStorage.getItem(HOME_COORDS_KEY);
+        if (rawCoords) {
+          const hc = JSON.parse(rawCoords);
+          if (hc && isFinite(Number(hc.x)) && isFinite(Number(hc.y))) {
+            homeCoords = { x: Number(hc.x), y: Number(hc.y), name: hc.name || '' };
+          }
+        }
+      } catch (e) {}
+      // v13: 넓은 화면에서는 왼쪽 메뉴가 상시 보이므로 상태 동기화
+      const drawerEl = document.getElementById('drawer');
+      if (drawerEl) drawerEl.setAttribute('aria-hidden', isWideMenu() ? 'false' : 'true');
+      const wideMq = window.matchMedia('(min-width: 768px)');
+      const onWideChange = () => {
+        const d = document.getElementById('drawer');
+        if (!d) return;
+        if (wideMq.matches) {
+          d.classList.remove('open');
+          const ov = document.getElementById('drawerOverlay');
+          if (ov) ov.classList.remove('open');
+          const b = document.getElementById('menuBtn');
+          if (b) b.setAttribute('aria-expanded', 'false');
+          document.body.classList.remove('drawer-open');
+          d.setAttribute('aria-hidden', 'false');
+        } else if (!d.classList.contains('open')) {
+          d.setAttribute('aria-hidden', 'true');
+        }
+      };
+      if (wideMq.addEventListener) wideMq.addEventListener('change', onWideChange);
+      else if (wideMq.addListener) wideMq.addListener(onWideChange);
       renderSavedDests();
       renderSavedStops();
       renderSavedBuses();
@@ -915,6 +976,7 @@
         const x = Number(place.x);
         const y = Number(place.y);
         homeCoords = { x, y, name: place.address_name };
+        try { localStorage.setItem(HOME_COORDS_KEY, JSON.stringify(homeCoords)); } catch (e) {}
         statusEl.textContent = `저장 완료: ${place.address_name}`;
 
         const stopRes = await fetch(`/api/bus?type=stops&x=${x}&y=${y}`);
@@ -963,6 +1025,36 @@
       const a = Math.sin(dLat / 2) ** 2 +
         Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
       return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    // ── v13: 정류장 이름 → stationId 자동 조회 (수원시 정류소 1,516곳 전체에서 이름으로 검색) ──
+    //      저장된 집 좌표가 있으면 가까운 순으로 정렬된 결과의 첫 곳을 사용
+    async function lookupStationByName(stationName) {
+      const sn = String(stationName || '').trim();
+      if (!sn) return null;
+      let url = `/api/bus?type=stops&query=${encodeURIComponent(sn)}`;
+      if (homeCoords && isFinite(Number(homeCoords.x)) && isFinite(Number(homeCoords.y))) {
+        url += `&x=${encodeURIComponent(homeCoords.x)}&y=${encodeURIComponent(homeCoords.y)}`;
+      }
+      try {
+        const res = await fetch(url);
+        const data = await res.json();
+        const stops = Array.isArray(data.stops) ? data.stops : [];
+        const valid = stops.filter(st => st && st.stationId);
+        if (valid.length === 0) return null;
+        const hit = valid.find(st => namesMatch(st.name || '', sn)) || valid[0];
+        return {
+          stationId: String(hit.stationId),
+          name: hit.name || sn,
+          mobileNo: hit.mobileNo || '',
+          lat: typeof hit.lat === 'number' ? hit.lat : null,
+          lng: typeof hit.lng === 'number' ? hit.lng : null,
+          distance: typeof hit.distance === 'number' ? hit.distance : null,
+          crossRoad: !!hit.crossRoad
+        };
+      } catch (e) {
+        return null;
+      }
     }
 
     // '11(남양여객), 11-1' → ['11(남양여객)', '11-1'] (괄호 안 쉼표는 자르지 않음)
@@ -1086,8 +1178,27 @@
         }
       });
 
-      // 2) 6곳 안에 없는 정류장은 카카오 키워드 검색으로 지도 핀 좌표 보완 (실패해도 카드에는 이름·버스 번호 표시)
+      // 2) v13: 6곳 안에 없는 정류장은 수원시 정류소 1,516곳 전체에서 이름으로 stationId·위치를 먼저 찾음
       await Promise.all(groups.filter(g => !g.stationId).map(async g => {
+        const found = await lookupStationByName(g.name);
+        if (!found || !found.stationId) return;
+        g.stationId = found.stationId;
+        g.mobileNo = found.mobileNo || '';
+        if (typeof found.lat === 'number' && typeof found.lng === 'number') {
+          g.lat = found.lat;
+          g.lng = found.lng;
+          if (homeCoords) {
+            g.distance = calcDistanceM(homeCoords.y, homeCoords.x, g.lat, g.lng);
+            g.crossRoad = g.distance >= 150;
+          } else if (typeof found.distance === 'number') {
+            g.distance = found.distance;
+            g.crossRoad = !!found.crossRoad;
+          }
+        }
+      }));
+
+      // 2-1) 그래도 위치(좌표)를 모르는 정류장은 카카오 키워드 검색으로 지도 핀 좌표 보완 (실패해도 카드에는 이름·버스 번호 표시)
+      await Promise.all(groups.filter(g => typeof g.lat !== 'number' || typeof g.lng !== 'number').map(async g => {
         try {
           const res = await fetch(`/api/bus?type=keyword&query=${encodeURIComponent(g.name)}`);
           const data = await res.json();
@@ -1109,11 +1220,15 @@
       listEl.innerHTML = groups.map((g, idx) => {
         let meta;
         if (g.stationId) {
-          const walkMin = Math.max(1, Math.round(g.distance / 60));
           const crossBadge = g.crossRoad
             ? `<span class="badge badge-cross">길 건너기 확인</span>`
             : `<span class="badge badge-same">집 쪽 가까움</span>`;
-          meta = `${crossBadge} 거리 ${g.distance}m · 도보 약 ${walkMin}분 (누르면 도착 버스 확인)`;
+          if (typeof g.distance === 'number' && isFinite(g.distance)) {
+            const walkMin = Math.max(1, Math.round(g.distance / 60));
+            meta = `${crossBadge} 거리 ${g.distance}m · 도보 약 ${walkMin}분 (누르면 도착 버스 확인)`;
+          } else {
+            meta = `${crossBadge} 누르면 도착 버스 확인`;
+          }
         } else if (typeof g.lat === 'number' && typeof g.lng === 'number') {
           const dist = calcDistanceM(homeCoords.y, homeCoords.x, g.lat, g.lng);
           meta = `집에서 약 ${dist}m · 위치는 카카오맵에서 확인해 주세요`;
@@ -1348,6 +1463,20 @@
       return true;
     }
 
+    function fillSavedStopStationId(stationName, stationId) {
+      if (!stationName || !stationId) return false;
+      const list = readSavedStops();
+      let changed = false;
+      list.forEach(it => {
+        if (it.stationName === stationName && !it.stationId) {
+          it.stationId = String(stationId);
+          changed = true;
+        }
+      });
+      if (changed) writeSavedStops(list);
+      return changed;
+    }
+
     function deleteSavedStop(stationName) {
       writeSavedStops(readSavedStops().filter(it => it.stationName !== stationName));
       renderSavedStops();
@@ -1409,10 +1538,21 @@
       const linkHtml = kakaoStopLinkHtml(item.stationName);
       const failHtml = `<div class="bus-arrival-guide">실시간 도착 정보를 아직 불러올 수 없어요.<br />아래 카카오맵에서 바로 확인해 주세요.</div>${linkHtml}`;
 
+      // v13: stationId가 비어 있으면 정류장 이름으로 1,516곳 전체에서 자동 조회 → localStorage에도 저장
+      let autoFilled = false;
       if (!item.stationId) {
-        box.innerHTML = failHtml;
-        lastSummary = `${item.stationName} 정류장의 실시간 도착 정보를 아직 불러올 수 없어요. 카카오맵에서 바로 확인해 주세요.`;
-        return;
+        box.innerHTML = `${escapeHtml(item.stationName)} 정류장 번호를 찾고 있어요...`;
+        const found = await lookupStationByName(item.stationName);
+        if (found && found.stationId) {
+          item.stationId = found.stationId;
+          item.mobileNo = found.mobileNo || item.mobileNo || '';
+          fillSavedStopStationId(item.stationName, found.stationId);
+          autoFilled = true;
+        } else {
+          box.innerHTML = failHtml;
+          lastSummary = `${item.stationName} 정류장의 실시간 도착 정보를 아직 불러올 수 없어요. 카카오맵에서 바로 확인해 주세요.`;
+          return;
+        }
       }
 
       box.innerHTML = `${escapeHtml(item.stationName)} 정류장 실시간 도착 정보를 불러오는 중...`;
@@ -1434,7 +1574,9 @@
         }).join('');
         box.innerHTML =
           `<div class="stop-arrival-head">${escapeHtml(item.stationName)} 정류장 · 지금 오는 버스 ${list.length}대</div>` +
-          rowsHtml + linkHtml;
+          rowsHtml +
+          (autoFilled ? `<div class="bus-arrival-sub">정류장 번호(${escapeHtml(item.stationId)})를 자동으로 찾아 저장했어요.</div>` : '') +
+          linkHtml;
         lastSummary = `${item.stationName} 정류장에는 지금 ${list.length}대의 버스가 오고 있습니다. ` +
           list.slice(0, 3).map(b => `${formatBusLine(b.routeName)} ${b.predictTime1 ? b.predictTime1 + '분 후' : '곧'}`).join(', ') + '입니다.';
       } catch (e) {
@@ -1496,23 +1638,56 @@
       return true;
     }
 
+    function fillSavedBusStationId(stationName, stationId) {
+      if (!stationName || !stationId) return false;
+      const list = readSavedBuses();
+      let changed = false;
+      list.forEach(it => {
+        if (it.stationName === stationName && !it.stationId) {
+          it.stationId = String(stationId);
+          changed = true;
+        }
+      });
+      if (changed) writeSavedBuses(list);
+      return changed;
+    }
+
     function deleteSavedBus(stationName, line) {
       const list = readSavedBuses().filter(it => !(it.stationName === stationName && it.line === line));
       writeSavedBuses(list);
       renderSavedBuses();
     }
 
-    function saveBoardingStop(g, idx) {
+    async function ensureGroupStationId(g) {
+      if (!g) return '';
+      if (g.stationId) return g.stationId;
+      const found = await lookupStationByName(g.name);
+      if (found && found.stationId) {
+        g.stationId = found.stationId;
+        if (found.mobileNo) g.mobileNo = found.mobileNo;
+        return g.stationId;
+      }
+      return '';
+    }
+
+    async function saveBoardingStop(g, idx) {
       if (!g || !g.name) return;
-      saveStop(g.name, g.stationId || '', g.mobileNo || '');
       const note = document.getElementById(`savestop-note-${idx}`);
+      if (note && !g.stationId) {
+        note.textContent = '정류장 번호를 찾고 있어요...';
+        note.style.display = 'block';
+      }
+      const sid = await ensureGroupStationId(g);
+      saveStop(g.name, sid, g.mobileNo || '');
       if (note) {
-        note.textContent = '정류장 저장됨! 왼쪽 메뉴 [자주 타는 정류장]에서 확인하세요.';
+        note.textContent = sid
+          ? '정류장 저장됨! 왼쪽 메뉴 [자주 타는 정류장]에서 확인하세요.'
+          : '정류장 저장됨! 누를 때 정류장 번호를 한 번 더 찾아볼게요.';
         note.style.display = 'block';
       }
     }
 
-    function saveBoardingStopBuses(g, idx) {
+    async function saveBoardingStopBuses(g, idx) {
       if (!g) return;
       const rawTokens = (Array.isArray(g.tokens) && g.tokens.length > 0)
         ? g.tokens
@@ -1523,11 +1698,16 @@
         if (ln && !lines.includes(ln)) lines.push(ln);
       });
       if (lines.length === 0) return;
+      const note = document.getElementById(`savebus-note-${idx}`);
+      if (note && !g.stationId) {
+        note.textContent = '정류장 번호를 찾고 있어요...';
+        note.style.display = 'block';
+      }
+      const sid = await ensureGroupStationId(g);
       // 화면에 보이는 버스 순서 그대로 저장되도록 역순으로 unshift
       for (let i = lines.length - 1; i >= 0; i--) {
-        saveBus(lines[i], g.name, g.stationId || '');
+        saveBus(lines[i], g.name, sid);
       }
-      const note = document.getElementById(`savebus-note-${idx}`);
       if (note) {
         note.textContent = '버스 저장됨! 왼쪽 메뉴 [자주 타는 버스]에서 확인하세요.';
         note.style.display = 'block';
@@ -1613,10 +1793,20 @@
       const failHtml = `<div class="bus-arrival-guide">실시간 도착 정보를 아직 불러올 수 없어요.<br />아래 카카오맵에서 바로 확인해 주세요.</div>${linkHtml}`;
       const failSummary = `${lineLabel} ${item.stationName} 정류장의 실시간 도착 정보를 아직 불러올 수 없어요. 카카오맵에서 바로 확인해 주세요.`;
 
+      // v13: stationId가 비어 있으면 정류장 이름으로 1,516곳 전체에서 자동 조회 → localStorage에도 저장
+      let autoFilled = false;
       if (!item.stationId) {
-        box.innerHTML = failHtml;
-        lastSummary = failSummary;
-        return;
+        box.innerHTML = `${escapeHtml(item.stationName)} 정류장 번호를 찾고 있어요...`;
+        const found = await lookupStationByName(item.stationName);
+        if (found && found.stationId) {
+          item.stationId = found.stationId;
+          fillSavedBusStationId(item.stationName, found.stationId);
+          autoFilled = true;
+        } else {
+          box.innerHTML = failHtml;
+          lastSummary = failSummary;
+          return;
+        }
       }
 
       box.innerHTML = `${escapeHtml(lineLabel)} 실시간 도착 정보를 불러오는 중...`;
@@ -1636,7 +1826,9 @@
         const msg = `${minText}${locNo ? ` · ${locNo}정거장 전` : ''}`;
         box.innerHTML =
           `<div class="bus-arrival-main">🚌 ${escapeHtml(lineLabel)} ${escapeHtml(msg)}</div>` +
-          `<div class="bus-arrival-sub">${escapeHtml(item.stationName)} 정류장</div>` + linkHtml;
+          `<div class="bus-arrival-sub">${escapeHtml(item.stationName)} 정류장</div>` +
+          (autoFilled ? `<div class="bus-arrival-sub">정류장 번호(${escapeHtml(item.stationId)})를 자동으로 찾아 저장했어요.</div>` : '') +
+          linkHtml;
         lastSummary = `${item.stationName} 정류장 ${lineLabel} 버스는 ${msg}입니다.`;
       } catch (e) {
         box.innerHTML = failHtml;
