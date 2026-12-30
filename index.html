@@ -76,6 +76,8 @@
       text-align: center;
       color: #334155;
       font-weight: 700;
+      position: relative;
+      overflow: hidden;
     }
     .info-list {
       margin-top: 10px;
@@ -179,7 +181,31 @@
       font-weight: 800;
       border: 2px solid #fff;
       box-shadow: 0 2px 5px rgba(0,0,0,0.25);
-      white-space: nowrap;
+      white-space: normal;
+      max-width: 150px;
+      text-align: center;
+      line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+    /* v8: 목적지 가는 버스 타는 정류장 카드 */
+    .boarding-name {
+      font-size: 24px;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .boarding-lines {
+      margin-top: 6px;
+      font-size: 21px;
+      font-weight: 800;
+      color: #1d4ed8;
+      overflow-wrap: anywhere;
+    }
+    .boarding-empty {
+      font-size: 19px;
+      font-weight: 700;
+      color: #1e3a8a;
     }
     /* v7: 카카오맵 길찾기 큰 버튼 (무제한 무료) */
     .kakao-card { margin-top: 14px; }
@@ -283,16 +309,14 @@
     <!-- 3. 지도 -->
     <div class="card">
       <label>우리 집 주변 지도</label>
-      <div id="map">주소를 저장하면 우리 집과 가까운 버스정류장을 지도에 표시합니다.</div>
+      <div id="map">주소를 저장하면 우리 집 위치를 지도에 표시합니다.</div>
     </div>
 
-    <!-- 4. 가장 가까운 버스정류장 -->
-    <div class="card">
-      <label>집에서 가장 가까운 버스정류장</label>
-      <div style="font-size:17px; color:#475569; margin-bottom:6px;">정류장을 누르면 실시간 버스 도착정보가 나옵니다.</div>
-      <ul id="stops" class="info-list">
-        <li>주소를 검색하면 가장 가까운 정류장이 표시됩니다.</li>
-      </ul>
+    <!-- 4. v8: 목적지 가는 버스 타는 정류장 (목적지 검색 전에는 숨김) -->
+    <div class="card" id="stopsCard" style="display:none;">
+      <label id="stopsCardTitle">목적지 가는 버스 타는 정류장</label>
+      <div id="stopsCardSub" style="font-size:17px; color:#475569; margin-bottom:6px;">이 정류장에만 해당 목적지 버스가 서요</div>
+      <ul id="stops" class="info-list"></ul>
     </div>
   </div>
 
@@ -300,6 +324,7 @@
     let lastSummary = '우리 집 주소를 입력하고 주소 저장 버튼을 눌러주세요.';
     let kakaoLoaded = false;
     let homeCoords = null; // { x, y, name }
+    let lastStops = []; // v8: 집 주변 정류장 6곳 데이터 (카드에는 숨기고 목적지 탑승 정류장 매칭에만 사용)
 
     window.addEventListener('load', async () => {
       const saved = localStorage.getItem('suwon_home_address');
@@ -337,7 +362,6 @@
       const query = document.getElementById('homeAddress').value.trim();
       const statusEl = document.getElementById('status');
       const stopListEl = document.getElementById('stops');
-      const mapEl = document.getElementById('map');
 
       if (!query) {
         statusEl.textContent = '주소를 먼저 입력해 주세요.';
@@ -366,55 +390,237 @@
         const stopData = await stopRes.json();
 
         const stops = stopData.stops || [];
+        // v8: 주변 정류장 6곳은 내부 데이터로만 보관 — 목적지 검색 시 탑승 정류장 매칭에만 사용
+        lastStops = stops;
 
-        if (stops.length > 0) {
-          stopListEl.innerHTML = stops.map((st, idx) => {
-            const walkMin = Math.max(1, Math.round(st.distance / 60));
-            const crossBadge = st.crossRoad
-              ? `<span class="badge badge-cross">길 건너기 확인</span>`
-              : `<span class="badge badge-same">집 쪽 가까움</span>`;
-            return `
-              <li class="stop-item" onclick="loadArrival('${st.stationId}', 'arr-${idx}', '${st.name.replace(/'/g, '')}')">
-                <div>${crossBadge} ${st.name}</div>
-                <div class="stop-meta">거리 ${st.distance}m · 도보 약 ${walkMin}분 (누르면 도착 버스 확인)</div>
-                <div id="arr-${idx}" class="arrival-box" style="display:none;"></div>
-              </li>
-            `;
-          }).join('');
-        } else {
-          stopListEl.innerHTML = '<li>주변 정류장 정보를 불러오지 못했습니다.</li>';
-        }
+        // v8: 목적지 검색 전에는 '목적지 가는 버스 타는 정류장' 카드와 주변 정류장 목록을 숨김
+        stopListEl.innerHTML = '';
+        document.getElementById('stopsCard').style.display = 'none';
 
-        const closestStopText = stops.length > 0
-          ? `가장 가까운 정류장은 ${stops[0].name}이며, 거리는 ${stops[0].distance}미터입니다.`
-          : '주변 정류장 정보를 찾지 못했습니다.';
-        lastSummary = `${place.address_name} 기준입니다. ${closestStopText}`;
+        lastSummary = `${place.address_name} 기준입니다. 가고 싶은 목적지를 입력하고 버스 노선 확인 버튼을 누르면, 목적지 가는 버스 타는 정류장과 버스 번호를 알려 드립니다.`;
 
-        const sdkOk = await loadKakaoSdk();
-        if (sdkOk) {
-          mapEl.innerHTML = '';
-          const center = new kakao.maps.LatLng(y, x);
-          const map = new kakao.maps.Map(mapEl, { center, level: 3 });
-
-          new kakao.maps.CustomOverlay({
-            map,
-            position: center,
-            content: `<div class="pin-home">우리 집</div>`,
-            yAnchor: 1.1
-          });
-
-          stops.slice(0, 3).forEach(st => {
-            new kakao.maps.CustomOverlay({
-              map,
-              position: new kakao.maps.LatLng(st.lat, st.lng),
-              content: `<div class="pin-stop">${st.name}</div>`,
-              yAnchor: 0.2
-            });
-          });
-        }
+        // v8: 지도에는 '우리 집' 빨간 핀만 표시 (주변 정류장 초록 라벨 숨김)
+        await renderMapPins([]);
       } catch (e) {
         statusEl.textContent = '불러오는 중 오류가 발생했습니다.';
       }
+    }
+
+    // ── v8: 목적지 가는 버스 타는 정류장만 필터링 ──
+    function escapeHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+        { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+      ));
+    }
+
+    function normalizeStopName(s) {
+      return String(s || '').replace(/[\s().]/g, '');
+    }
+
+    function namesMatch(a, b) {
+      const na = normalizeStopName(a);
+      const nb = normalizeStopName(b);
+      if (!na || !nb) return false;
+      return na === nb || na.includes(nb) || nb.includes(na);
+    }
+
+    function calcDistanceM(lat1, lng1, lat2, lng2) {
+      const toRad = d => (d * Math.PI) / 180;
+      const R = 6371000;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+    }
+
+    // '11(남양여객), 11-1' → ['11(남양여객)', '11-1'] (괄호 안 쉼표는 자르지 않음)
+    function splitLineTokens(line) {
+      const out = [];
+      let cur = '';
+      let depth = 0;
+      String(line || '').split('').forEach(ch => {
+        if (ch === '(') depth++;
+        if (ch === ')') depth = Math.max(0, depth - 1);
+        if (ch === ',' && depth === 0) {
+          if (cur.trim()) out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      });
+      if (cur.trim()) out.push(cur.trim());
+      return out;
+    }
+
+    function collectBoardingGroups(routes) {
+      const groups = [];
+      if (!Array.isArray(routes)) return groups;
+      routes.forEach(r => {
+        const firstStep = r && Array.isArray(r.steps) ? r.steps[0] : null;
+        if (!firstStep || firstStep.mode !== '버스') return;
+        const startName = String(firstStep.startName || '').trim();
+        if (!startName) return;
+        const key = normalizeStopName(startName);
+        let g = groups.find(x => normalizeStopName(x.name) === key);
+        if (!g) {
+          g = { name: startName, tokens: [], tokenKeys: [], linesText: '' };
+          groups.push(g);
+        }
+        splitLineTokens(firstStep.line).forEach(t => {
+          const tk = t.replace(/\s+/g, '');
+          if (!tk || g.tokenKeys.includes(tk)) return;
+          g.tokenKeys.push(tk);
+          g.tokens.push(t);
+        });
+      });
+      groups.forEach(g => {
+        if (g.tokens.length === 0 || (g.tokens.length === 1 && g.tokens[0] === '버스')) {
+          g.linesText = '버스';
+        } else {
+          const joined = g.tokens.join(', ');
+          g.linesText = /번$/.test(joined) ? joined : `${joined}번`;
+        }
+      });
+      return groups;
+    }
+
+    async function renderMapPins(stopPins) {
+      const mapEl = document.getElementById('map');
+      if (!homeCoords) return;
+      const sdkOk = await loadKakaoSdk();
+      if (!sdkOk) return;
+
+      mapEl.innerHTML = '';
+      const homePos = new kakao.maps.LatLng(homeCoords.y, homeCoords.x);
+      const map = new kakao.maps.Map(mapEl, { center: homePos, level: 3 });
+
+      new kakao.maps.CustomOverlay({
+        map,
+        position: homePos,
+        content: `<div class="pin-home">우리 집</div>`,
+        yAnchor: 1.1
+      });
+
+      const pins = Array.isArray(stopPins) ? stopPins : [];
+      if (pins.length > 0) {
+        pins.forEach(p => {
+          const pos = new kakao.maps.LatLng(p.lat, p.lng);
+          new kakao.maps.CustomOverlay({
+            map,
+            position: pos,
+            content: `<div class="pin-stop">${escapeHtml(p.name)}</div>`,
+            yAnchor: 0.2
+          });
+        });
+        // 우리 집 + 탑승 정류장이 모두 보이게 LatLngBounds로 맞춤 (라벨이 가장자리에서 잘리지 않도록 여유 포함)
+        const all = [{ lat: homeCoords.y, lng: homeCoords.x }].concat(pins);
+        const lats = all.map(p => p.lat);
+        const lngs = all.map(p => p.lng);
+        const minLat = Math.min.apply(null, lats);
+        const maxLat = Math.max.apply(null, lats);
+        const minLng = Math.min.apply(null, lngs);
+        const maxLng = Math.max.apply(null, lngs);
+        const latPad = Math.max((maxLat - minLat) * 0.45, 0.0012);
+        const lngPad = Math.max((maxLng - minLng) * 0.6, 0.002);
+        const bounds = new kakao.maps.LatLngBounds();
+        bounds.extend(new kakao.maps.LatLng(minLat - latPad, minLng - lngPad));
+        bounds.extend(new kakao.maps.LatLng(maxLat + latPad, maxLng + lngPad));
+        map.setBounds(bounds);
+      }
+    }
+
+    async function renderBoardingStops(routes) {
+      const cardEl = document.getElementById('stopsCard');
+      const listEl = document.getElementById('stops');
+      const groups = collectBoardingGroups(routes);
+
+      if (groups.length === 0) {
+        listEl.innerHTML = '<li class="boarding-empty">목적지 버스가 서는 정류장을 찾지 못했습니다. 아래 카카오맵 버튼으로 확인해 주세요.</li>';
+        cardEl.style.display = 'block';
+        await renderMapPins([]);
+        return groups;
+      }
+
+      // 1) 집 주변 정류장 6곳(lastStops)과 이름 매칭 — 가까운 순으로 정렬돼 있으므로 첫 매칭 사용
+      groups.forEach(g => {
+        const hit = (lastStops || []).find(st => namesMatch(st.name, g.name));
+        if (hit) {
+          g.stationId = hit.stationId;
+          g.lat = hit.lat;
+          g.lng = hit.lng;
+          g.distance = hit.distance;
+          g.crossRoad = hit.crossRoad;
+        }
+      });
+
+      // 2) 6곳 안에 없는 정류장은 카카오 키워드 검색으로 지도 핀 좌표 보완 (실패해도 카드에는 이름·버스 번호 표시)
+      await Promise.all(groups.filter(g => !g.stationId).map(async g => {
+        try {
+          const res = await fetch(`/api/bus?type=keyword&query=${encodeURIComponent(g.name)}`);
+          const data = await res.json();
+          const docs = Array.isArray(data.documents) ? data.documents : [];
+          if (docs.length === 0) return;
+          const pick = docs.find(d => namesMatch(d.place_name || '', g.name)) || docs[0];
+          const lat = Number(pick.y);
+          const lng = Number(pick.x);
+          if (isFinite(lat) && isFinite(lng)) {
+            g.lat = lat;
+            g.lng = lng;
+          }
+        } catch (e) {
+          // 좌표 보완 실패는 무시 — 이름과 타는 버스 번호는 그대로 표시
+        }
+      }));
+
+      // 3) 실제 탑승 정류장만 카드에 크게 표시 (목적지 버스가 안 서는 정류장은 표시하지 않음)
+      listEl.innerHTML = groups.map((g, idx) => {
+        let meta;
+        if (g.stationId) {
+          const walkMin = Math.max(1, Math.round(g.distance / 60));
+          const crossBadge = g.crossRoad
+            ? `<span class="badge badge-cross">길 건너기 확인</span>`
+            : `<span class="badge badge-same">집 쪽 가까움</span>`;
+          meta = `${crossBadge} 거리 ${g.distance}m · 도보 약 ${walkMin}분 (누르면 도착 버스 확인)`;
+        } else if (typeof g.lat === 'number' && typeof g.lng === 'number') {
+          const dist = calcDistanceM(homeCoords.y, homeCoords.x, g.lat, g.lng);
+          meta = `집에서 약 ${dist}m · 위치는 카카오맵에서 확인해 주세요`;
+        } else {
+          meta = '정류장 위치는 카카오맵에서 확인해 주세요';
+        }
+        return `
+          <li class="stop-item boarding-item" id="board-${idx}">
+            <div class="boarding-name">${escapeHtml(g.name)}</div>
+            <div class="boarding-lines">🚌 ${escapeHtml(g.linesText)}</div>
+            <div class="stop-meta">${meta}</div>
+            <div id="arr-${idx}" class="arrival-box" style="display:none;"></div>
+          </li>
+        `;
+      }).join('');
+
+      groups.forEach((g, idx) => {
+        if (!g.stationId) return;
+        const el = document.getElementById(`board-${idx}`);
+        if (el) el.addEventListener('click', () => loadArrival(g.stationId, `arr-${idx}`, g.name));
+      });
+
+      cardEl.style.display = 'block';
+
+      // 4) 지도: 우리 집 빨간 핀 + 실제 탑승 정류장 초록 라벨만, 모두 보이게 LatLngBounds로 자동 맞춤
+      const pins = groups
+        .filter(g => typeof g.lat === 'number' && typeof g.lng === 'number')
+        .map(g => ({ name: g.name, lat: g.lat, lng: g.lng }));
+      await renderMapPins(pins);
+      return groups;
+    }
+
+    function buildBoardingSummary(groups, destName) {
+      if (!groups || groups.length === 0) {
+        return `${destName}까지 가는 목적지 버스가 서는 정류장을 찾지 못했습니다. 아래 카카오맵으로 길찾기 버튼을 눌러 확인해 주세요.`;
+      }
+      const parts = groups.map(g => `${g.name} 정류장에서 ${g.linesText}`);
+      const first = groups[0];
+      return `${destName}까지 가는 버스 타는 정류장은 ${groups.length}곳입니다. ${parts.join(', ')}입니다. ${first.name}에서 ${first.linesText} 버스를 타세요.`;
     }
 
     // ── v7: ODsay 경로 결과 localStorage 캐시 (같은 출발·도착 좌표는 7일간 재호출 없이 표시) ──
@@ -565,6 +771,8 @@
       kakaoCard.style.display = 'none';
       kakaoCard.innerHTML = '';
       document.getElementById('destLandmarksCard').style.display = 'none';
+      // v8: 새 목적지 검색 중에는 탑승 정류장 카드 숨김
+      document.getElementById('stopsCard').style.display = 'none';
 
       try {
         // 1. 목적지 키워드 → 좌표 변환 (카카오, ODsay 호출 아님)
@@ -612,13 +820,15 @@
           const routes = cached.routes;
           routeStatus.textContent = `목적지: ${destName} (추천 경로 ${routes.length}건)`;
           resultsEl.innerHTML = cacheNoticeHtml + renderRouteCards(routes);
-          lastSummary = buildRouteSummary(routes, destName) + destNearbyText + kakaoHintText;
+          const groups = await renderBoardingStops(routes);
+          lastSummary = buildBoardingSummary(groups, destName) + destNearbyText + kakaoHintText;
           return;
         }
 
         // 5-B. 새 ODsay 응답 — 오류 응답은 캐시에 저장하지 않음
         if (!rtData || rtData.error) {
           routeStatus.textContent = `경로 조회 안내: ${(rtData && rtData.error) || 'ODsay API 오류'}`;
+          await renderBoardingStops(null);
           lastSummary = `${destName}까지의 버스 경로를 지금은 불러오지 못했습니다. 아래 카카오맵으로 길찾기 버튼을 누르면 실시간 안내를 볼 수 있습니다.` + destNearbyText;
           return;
         }
@@ -626,6 +836,7 @@
         const routes = Array.isArray(rtData.routes) ? rtData.routes : [];
         if (routes.length === 0) {
           routeStatus.textContent = '검색된 대중교통 경로가 없습니다.';
+          await renderBoardingStops(null);
           lastSummary = `${destName}까지 검색된 대중교통 경로가 없습니다.` + destNearbyText + kakaoHintText;
           return;
         }
@@ -635,9 +846,11 @@
 
         routeStatus.textContent = `목적지: ${destName} (추천 경로 ${routes.length}건)`;
         resultsEl.innerHTML = renderRouteCards(routes);
-        lastSummary = buildRouteSummary(routes, destName) + destNearbyText + kakaoHintText;
+        const groups = await renderBoardingStops(routes);
+        lastSummary = buildBoardingSummary(groups, destName) + destNearbyText + kakaoHintText;
       } catch (e) {
         routeStatus.textContent = '경로를 불러오는 중 오류가 발생했습니다.';
+        try { await renderBoardingStops(null); } catch (e2) {}
       }
     }
 
