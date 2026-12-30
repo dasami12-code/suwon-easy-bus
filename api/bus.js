@@ -19,12 +19,12 @@ export default async function handler(req, res) {
       return res.status(200).json(data);
     }
 
-    // 2. 큰 건물·상호(랜드마크)만 검색 (마트, 병원, 은행, 지하철역, 학교)
+    // 2. 큰 건물·상호(랜드마크)만 검색 (마트, 병원, 은행, 지하철역, 학교) - 각 카테고리 1곳씩 가까운 순 상위 5곳
     if (type === 'landmarks') {
       const categories = ['MT1', 'HP8', 'BK9', 'SW8', 'SC4'];
       const results = [];
       for (const code of categories) {
-        const url = `https://dapi.kakao.com/v2/local/search/category.json?category_group_code=${code}&x=${x}&y=${y}&radius=500&size=2&sort=distance`;
+        const url = `https://dapi.kakao.com/v2/local/search/category.json?category_group_code=${code}&x=${x}&y=${y}&radius=500&size=1&sort=distance`;
         const r = await fetch(url, {
           headers: { Authorization: `KakaoAK ${process.env.KAKAO_REST_API_KEY}` }
         });
@@ -33,7 +33,8 @@ export default async function handler(req, res) {
           results.push(...data.documents);
         }
       }
-      return res.status(200).json({ documents: results });
+      results.sort((a, b) => Number(a.distance) - Number(b.distance));
+      return res.status(200).json({ documents: results.slice(0, 5) });
     }
 
     // 3. 주변 버스정류소 조회 (경기데이터드림) - 수원시 전체를 불러와 내 좌표 기준 가까운 순 정렬
@@ -98,14 +99,18 @@ export default async function handler(req, res) {
 
         const nearby = uniqueRows
           .filter(st => st.WGS84_LAT && st.WGS84_LOGT)
-          .map(st => ({
-            name: st.STATION_NM_INFO,
-            stationId: st.STATION_ID,
-            mobileNo: st.MOBILE_NO_INFO,
-            lat: Number(st.WGS84_LAT),
-            lng: Number(st.WGS84_LOGT),
-            distance: calcDist(Number(st.WGS84_LAT), Number(st.WGS84_LOGT))
-          }))
+          .map(st => {
+            const distance = calcDist(Number(st.WGS84_LAT), Number(st.WGS84_LOGT));
+            return {
+              name: st.STATION_NM_INFO,
+              stationId: st.STATION_ID,
+              mobileNo: st.MOBILE_NO_INFO || '',
+              lat: Number(st.WGS84_LAT),
+              lng: Number(st.WGS84_LOGT),
+              distance,
+              crossRoad: distance >= 150
+            };
+          })
           .sort((a, b) => a.distance - b.distance)
           .slice(0, 6);
 
@@ -115,12 +120,32 @@ export default async function handler(req, res) {
       return res.status(200).json({ stops: uniqueRows.slice(0, 20), totalStops: total, fetchedStops: uniqueRows.length, pagesFetched });
     }
 
-    // 4. 실시간 버스 도착정보 조회 (공공데이터포털)
+    // 4. 실시간 버스 도착정보 조회 (공공데이터포털) - XML <busArrivalList> 간단 파싱
     if (type === 'arrival') {
+      if (!stationId) {
+        return res.status(400).json({ error: 'stationId가 필요합니다.' });
+      }
       const url = `https://apis.data.go.kr/6410000/busarrivalservice/getBusArrivalList?serviceKey=${process.env.DATA_GO_KR_KEY}&stationId=${encodeURIComponent(stationId)}`;
       const r = await fetch(url);
-      const text = await r.text();
-      return res.status(200).json({ raw: text });
+      const xml = await r.text();
+      const arrivals = [];
+      const hasError = /<(errMsg|errorMsg|returnAuthMsg|returnReasonCode)>|SERVICE ERROR/i.test(xml);
+      if (!hasError) {
+        const blockRe = /<busArrivalList>([\s\S]*?)<\/busArrivalList>/g;
+        let bm;
+        while ((bm = blockRe.exec(xml))) {
+          const block = bm[1];
+          const item = {};
+          const tagRe = /<([A-Za-z0-9_]+)>([\s\S]*?)<\/\1>/g;
+          let m;
+          while ((m = tagRe.exec(block))) {
+            item[m[1]] = m[2].trim();
+          }
+          if (!item.routeName) item.routeName = item.routeNm || '';
+          arrivals.push(item);
+        }
+      }
+      return res.status(200).json({ arrivals, hasRaw: xml.length > 0 });
     }
 
     return res.status(400).json({ error: '알 수 없는 요청입니다.' });
