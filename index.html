@@ -61,7 +61,7 @@
     .btn-green { background: #15803d; color: #fff; margin-top: 8px; }
     #map {
       width: 100%;
-      height: 360px;
+      height: 380px;
       border-radius: 12px;
       border: 2px solid #1d4ed8;
       background: #e2e8f0;
@@ -69,15 +69,14 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 12px;
       color: #334155;
       font-weight: 700;
     }
-    .landmark-list {
-      margin-top: 12px;
+    .info-list {
+      margin-top: 10px;
       list-style: none;
     }
-    .landmark-list li {
+    .info-list li {
       background: #eff6ff;
       border: 1.5px solid #93c5fd;
       border-radius: 10px;
@@ -85,6 +84,10 @@
       margin-bottom: 8px;
       font-size: 20px;
       font-weight: 700;
+    }
+    .info-list li.stop-item {
+      background: #f0fdf4;
+      border-color: #86efac;
     }
     .badge {
       display: inline-block;
@@ -95,11 +98,46 @@
       border-radius: 6px;
       margin-right: 6px;
     }
+    .badge-stop { background: #15803d; }
     .status {
       margin-top: 10px;
       font-size: 19px;
       font-weight: 700;
       color: #1e3a8a;
+    }
+    /* 지도 위 큰 이름표 스타일 */
+    .pin-home {
+      background: #dc2626;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 16px;
+      font-weight: 800;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+    .pin-landmark {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 700;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+      white-space: nowrap;
+    }
+    .pin-stop {
+      background: #15803d;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 14px;
+      font-size: 14px;
+      font-weight: 800;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.25);
+      white-space: nowrap;
     }
   </style>
 </head>
@@ -111,7 +149,7 @@
   <div class="container">
     <div class="card">
       <label for="homeAddress">우리 집 정확한 주소</label>
-      <input type="text" id="homeAddress" placeholder="예: 수원시 권선구 구운로 12" />
+      <input type="text" id="homeAddress" placeholder="예: 수원시 일월천로15번길 21-9" />
       <button class="btn-primary" onclick="searchHome()">주소 저장하고 주변 찾기</button>
       <button class="btn-green" onclick="speakSummary()">소리로 안내 듣기</button>
       <div id="status" class="status"></div>
@@ -119,12 +157,19 @@
 
     <div class="card">
       <label>큰 건물·상호 중심 지도</label>
-      <div id="map">주소를 저장하면 주변의 큰 건물과 정류장을 표시합니다.</div>
+      <div id="map">주소를 저장하면 주변의 큰 건물과 정류장을 지도에 표시합니다.</div>
+    </div>
+
+    <div class="card">
+      <label>집에서 가장 가까운 버스정류장</label>
+      <ul id="stops" class="info-list">
+        <li>주소를 검색하면 가장 가까운 정류장이 표시됩니다.</li>
+      </ul>
     </div>
 
     <div class="card">
       <label>집 주변 큰 건물·상호</label>
-      <ul id="landmarks" class="landmark-list">
+      <ul id="landmarks" class="info-list">
         <li>아직 검색된 정보가 없습니다.</li>
       </ul>
     </div>
@@ -132,18 +177,45 @@
 
   <script>
     let lastSummary = '우리 집 주소를 입력하고 주소 저장 버튼을 눌러주세요.';
+    let kakaoLoaded = false;
 
-    window.addEventListener('load', () => {
+    window.addEventListener('load', async () => {
       const saved = localStorage.getItem('suwon_home_address');
       if (saved) {
         document.getElementById('homeAddress').value = saved;
       }
+      await loadKakaoSdk();
     });
+
+    async function loadKakaoSdk() {
+      if (kakaoLoaded) return true;
+      try {
+        const res = await fetch('/api/bus?type=config');
+        const cfg = await res.json();
+        if (!cfg.kakaoJsKey) return false;
+
+        return await new Promise((resolve) => {
+          const script = document.createElement('script');
+          script.src = `https://dapi.kakao.com/v2/maps/sdk.js?appkey=${cfg.kakaoJsKey}&autoload=false`;
+          script.onload = () => {
+            kakao.maps.load(() => {
+              kakaoLoaded = true;
+              resolve(true);
+            });
+          };
+          script.onerror = () => resolve(false);
+          document.head.appendChild(script);
+        });
+      } catch (e) {
+        return false;
+      }
+    }
 
     async function searchHome() {
       const query = document.getElementById('homeAddress').value.trim();
       const statusEl = document.getElementById('status');
-      const listEl = document.getElementById('landmarks');
+      const lmListEl = document.getElementById('landmarks');
+      const stopListEl = document.getElementById('stops');
       const mapEl = document.getElementById('map');
 
       if (!query) {
@@ -151,7 +223,7 @@
         return;
       }
 
-      statusEl.textContent = '주소를 확인하고 있습니다...';
+      statusEl.textContent = '주소와 주변 정류장을 찾고 있습니다...';
       localStorage.setItem('suwon_home_address', query);
 
       try {
@@ -164,28 +236,95 @@
         }
 
         const place = addrData.documents[0];
-        const x = place.x;
-        const y = place.y;
-
+        const x = Number(place.x);
+        const y = Number(place.y);
         statusEl.textContent = `저장 완료: ${place.address_name}`;
-        mapEl.textContent = `우리 집 좌표 확인 완료\n(${Number(y).toFixed(4)}, ${Number(x).toFixed(4)})\n주변 큰 건물과 상호를 아래에 크게 표시했습니다.`;
 
-        const lmRes = await fetch(`/api/bus?type=landmarks&x=${x}&y=${y}`);
+        const [lmRes, stopRes] = await Promise.all([
+          fetch(`/api/bus?type=landmarks&x=${x}&y=${y}`),
+          fetch(`/api/bus?type=stops&x=${x}&y=${y}`)
+        ]);
         const lmData = await lmRes.json();
+        const stopData = await stopRes.json();
 
-        if (lmData.documents && lmData.documents.length > 0) {
-          listEl.innerHTML = lmData.documents.map(item => `
+        const landmarks = lmData.documents || [];
+        const stops = stopData.stops || [];
+
+        // 큰 건물 목록 표시
+        if (landmarks.length > 0) {
+          lmListEl.innerHTML = landmarks.map(item => `
             <li>
               <span class="badge">${item.category_group_name || '건물'}</span>
               ${item.place_name} (${item.distance}m)
             </li>
           `).join('');
-
-          const topNames = lmData.documents.slice(0, 3).map(d => `${d.place_name} ${d.distance}미터`).join(', ');
-          lastSummary = `${place.address_name} 기준으로 주변 큰 건물은 ${topNames} 입니다.`;
         } else {
-          listEl.innerHTML = '<li>반경 500m 안에 큰 건물이 없습니다.</li>';
-          lastSummary = `${place.address_name} 반경 500미터 안에 큰 건물이 없습니다.`;
+          lmListEl.innerHTML = '<li>반경 500m 안에 큰 건물이 없습니다.</li>';
+        }
+
+        // 가장 가까운 정류장 목록 표시
+        if (stops.length > 0) {
+          stopListEl.innerHTML = stops.map(st => {
+            const walkMin = Math.max(1, Math.round(st.distance / 60));
+            return `
+              <li class="stop-item">
+                <span class="badge badge-stop">정류장</span>
+                ${st.name} (${st.distance}m · 도보 약 ${walkMin}분)
+              </li>
+            `;
+          }).join('');
+        } else {
+          stopListEl.innerHTML = '<li>주변 정류장 정보를 불러오지 못했습니다.</li>';
+        }
+
+        // 음성 안내 문장 생성
+        const closestStopText = stops.length > 0
+          ? `가장 가까운 정류장은 ${stops[0].name}이며, 거리는 ${stops[0].distance}미터입니다.`
+          : '주변 정류장 정보를 찾지 못했습니다.';
+        const topLmText = landmarks.length > 0
+          ? `주변 큰 건물은 ${landmarks[0].place_name} 등이 있습니다.`
+          : '';
+        lastSummary = `${place.address_name} 기준입니다. ${closestStopText} ${topLmText}`;
+
+        // 카카오 지도 실제 그리기
+        const sdkOk = await loadKakaoSdk();
+        if (sdkOk) {
+          mapEl.innerHTML = '';
+          const center = new kakao.maps.LatLng(y, x);
+          const map = new kakao.maps.Map(mapEl, {
+            center,
+            level: 3
+          });
+
+          // 우리 집 큰 이름표
+          new kakao.maps.CustomOverlay({
+            map,
+            position: center,
+            content: `<div class="pin-home">우리 집</div>`,
+            yAnchor: 1.1
+          });
+
+          // 큰 건물 이름표 (최대 5개만 깔끔하게 표시)
+          landmarks.slice(0, 5).forEach(item => {
+            new kakao.maps.CustomOverlay({
+              map,
+              position: new kakao.maps.LatLng(Number(item.y), Number(item.x)),
+              content: `<div class="pin-landmark">${item.place_name}</div>`,
+              yAnchor: 1.2
+            });
+          });
+
+          // 가까운 정류장 이름표 (최대 4개)
+          stops.slice(0, 4).forEach(st => {
+            new kakao.maps.CustomOverlay({
+              map,
+              position: new kakao.maps.LatLng(st.lat, st.lng),
+              content: `<div class="pin-stop">${st.name}</div>`,
+              yAnchor: 0.2
+            });
+          });
+        } else {
+          mapEl.textContent = '카카오 지도를 불러오지 못했습니다. 카카오맵 활성화 설정을 확인해 주세요.';
         }
       } catch (e) {
         statusEl.textContent = '불러오는 중 오류가 발생했습니다. Vercel 환경변수를 확인해 주세요.';
