@@ -206,6 +206,7 @@
       border: 2px solid #fff;
       box-shadow: 0 2px 5px rgba(0,0,0,0.25);
       white-space: normal;
+      width: max-content;
       max-width: 150px;
       text-align: center;
       line-height: 1.25;
@@ -2982,7 +2983,7 @@
             if (polyline && typeof polyline.setMap === 'function') polyline.setMap(map);
           }
           const midPos = new kakao.maps.LatLng((me.lat + stop.lat) / 2, (me.lng + stop.lng) / 2);
-          new kakao.maps.CustomOverlay({ map, position: midPos, content: `<div class="pin-dist">점선 = 직선 ${dist}m</div>`, yAnchor: 0.5 });
+          new kakao.maps.CustomOverlay({ map, position: midPos, content: `<div class="pin-dist">점선 = 직선 ${dist}m</div>`, yAnchor: 1.7 });
         }
 
         // 우리 집 핀 (가까우면 지도 안에 함께 표시)
