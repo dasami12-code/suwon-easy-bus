@@ -2511,18 +2511,8 @@
         statusEl.textContent = `📍 ${me.label || '현재 위치'} 확인됨 · 위도 ${me.lat.toFixed(4)}, 경도 ${me.lng.toFixed(4)}${acc}`;
       }
 
-      // 1) 현재 위치 주변 버스정류장 (수원시 정류소 1,516곳 · 가까운 순 6곳)
-      let nearStops = [];
-      try {
-        const res = await fetch(`/api/bus?type=stops&x=${encodeURIComponent(me.lng)}&y=${encodeURIComponent(me.lat)}`);
-        const data = await res.json();
-        nearStops = Array.isArray(data.stops) ? data.stops : [];
-      } catch (e) { nearStops = []; }
-      if (seq !== goHomeSeq) return;
-      ghState.nearStops = nearStops;
-      renderGoHomeNearby(nearStops, me);
-
-      // 2) 현재 위치 → 우리 집 경로 (ODsay, 7일 캐시 · 좌표 소수점 3자리 반올림 키)
+      // 1) 현재 위치 주변 버스정류장(수원시 1,516곳 · 가까운 순 6곳)과 2) 우리 집 경로를 동시에 조회
+      //    (정류장 API가 8초 안팎으로 느려서 둘을 함께 부른다. 경로는 7일 캐시가 있으면 즉시)
       routeCard.style.display = 'block';
       routeStatus.textContent = '우리 집까지 가는 버스를 찾고 있어요...';
 
@@ -2533,27 +2523,34 @@
       const cacheKey = routeCacheKeyPrec(sx, sy, ex, ey, 3);
       const cached = force ? null : readRouteCache(cacheKey);
 
+      const nearPromise = fetch(`/api/bus?type=stops&x=${encodeURIComponent(me.lng)}&y=${encodeURIComponent(me.lat)}`)
+        .then(r => r.json())
+        .then(data => (Array.isArray(data.stops) ? data.stops : []))
+        .catch(() => []);
+      const routePromise = cached
+        ? Promise.resolve({ cached: true, routes: cached.routes })
+        : fetch(`/api/bus?type=route&sx=${sx}&sy=${sy}&ex=${ex}&ey=${ey}`)
+            .then(r => r.json())
+            .then(data => ({ cached: false, data }))
+            .catch(() => ({ cached: false, fetchError: true }));
+
+      const nearStops = await nearPromise;
+      if (seq !== goHomeSeq) return;
+      ghState.nearStops = nearStops;
+      renderGoHomeNearby(nearStops, me);
+
+      const routeRes = await routePromise;
+      if (seq !== goHomeSeq) return;
       let routes = [];
-      if (cached) {
-        routes = cached.routes;
+      if (routeRes.cached) {
+        routes = routeRes.routes;
+      } else if (routeRes.fetchError || !routeRes.data || routeRes.data.error) {
+        routeStatus.textContent = `경로 조회 안내: ${(routeRes.data && routeRes.data.error) || '버스 경로를 불러오지 못했어요.'}`;
+        renderGoHomeFallback(me);
+        return;
       } else {
-        try {
-          const res = await fetch(`/api/bus?type=route&sx=${sx}&sy=${sy}&ex=${ex}&ey=${ey}`);
-          const data = await res.json();
-          if (seq !== goHomeSeq) return;
-          if (!data || data.error) {
-            routeStatus.textContent = `경로 조회 안내: ${(data && data.error) || '버스 경로를 불러오지 못했어요.'}`;
-            renderGoHomeFallback(me);
-            return;
-          }
-          routes = Array.isArray(data.routes) ? data.routes : [];
-          if (routes.length > 0) writeRouteCache(cacheKey, routes, '우리 집');
-        } catch (e) {
-          if (seq !== goHomeSeq) return;
-          routeStatus.textContent = '경로를 불러오는 중 오류가 발생했습니다.';
-          renderGoHomeFallback(me);
-          return;
-        }
+        routes = Array.isArray(routeRes.data.routes) ? routeRes.data.routes : [];
+        if (routes.length > 0) writeRouteCache(cacheKey, routes, '우리 집');
       }
       if (seq !== goHomeSeq) return;
       if (routes.length === 0) {
@@ -2800,47 +2797,49 @@
 
     async function setupBoardingGuide(me, firstStep, nearStops, seq) {
       const boardingName = String(firstStep.startName || '').trim();
-      let sameNameStops = [];
-      try {
-        const res = await fetch(`/api/bus?type=stops&query=${encodeURIComponent(boardingName)}&x=${encodeURIComponent(me.lng)}&y=${encodeURIComponent(me.lat)}`);
-        const data = await res.json();
-        sameNameStops = (Array.isArray(data.stops) ? data.stops : [])
-          .filter(st => st && st.stationId && typeof st.lat === 'number' && typeof st.lng === 'number');
-      } catch (e) { sameNameStops = []; }
-      if (seq !== goHomeSeq) return;
-
-      const candidates = sameNameStops.filter(st => namesMatch(st.name || '', boardingName));
       const distOf = (st) => (typeof st.distance === 'number' ? st.distance : calcDistanceM(me.lat, me.lng, Number(st.lat), Number(st.lng)));
-      candidates.sort((a, b) => distOf(a) - distOf(b));
+      const toCand = (st) => ({ name: st.name || boardingName, stationId: String(st.stationId), lat: Number(st.lat), lng: Number(st.lng), mobileNo: st.mobileNo || '', distance: distOf(st) });
 
-      let stop = null;
-      if (candidates.length > 0) {
-        const c = candidates[0];
-        stop = { name: c.name || boardingName, stationId: String(c.stationId), lat: Number(c.lat), lng: Number(c.lng), mobileNo: c.mobileNo || '' };
-      } else {
-        const nearHit = (nearStops || []).find(st => st && namesMatch(st.name || '', boardingName) && typeof st.lat === 'number');
-        if (nearHit) {
-          stop = { name: nearHit.name || boardingName, stationId: nearHit.stationId ? String(nearHit.stationId) : '', lat: Number(nearHit.lat), lng: Number(nearHit.lng), mobileNo: nearHit.mobileNo || '' };
-        } else {
-          const found = await lookupStationByName(boardingName, { x: me.lng, y: me.lat });
-          if (seq !== goHomeSeq) return;
-          if (found) {
-            stop = {
-              name: found.name || boardingName,
-              stationId: found.stationId ? String(found.stationId) : '',
-              lat: (typeof found.lat === 'number' ? found.lat : null),
-              lng: (typeof found.lng === 'number' ? found.lng : null),
-              mobileNo: found.mobileNo || ''
-            };
-          }
+      // v14: 먼저 주변 6곳(nearStops, 이미 받아 둔 데이터)에서 같은 이름 정류장을 찾는다 → 정류장 API를 두 번 부르지 않아 빠름
+      let candidates = (nearStops || [])
+        .filter(st => st && st.stationId && typeof st.lat === 'number' && typeof st.lng === 'number' && namesMatch(st.name || '', boardingName))
+        .map(toCand);
+      candidates.sort((a, b) => a.distance - b.distance);
+
+      // 주변 6곳에 없을 때만 같은 이름 정류장 전체 조회 (수원시 1,516곳 · 약 8초 걸림)
+      if (candidates.length === 0) {
+        let sameNameStops = [];
+        try {
+          const res = await fetch(`/api/bus?type=stops&query=${encodeURIComponent(boardingName)}&x=${encodeURIComponent(me.lng)}&y=${encodeURIComponent(me.lat)}`);
+          const data = await res.json();
+          sameNameStops = (Array.isArray(data.stops) ? data.stops : [])
+            .filter(st => st && st.stationId && typeof st.lat === 'number' && typeof st.lng === 'number' && namesMatch(st.name || '', boardingName));
+        } catch (e) { sameNameStops = []; }
+        if (seq !== goHomeSeq) return;
+        candidates = sameNameStops.map(toCand);
+        candidates.sort((a, b) => a.distance - b.distance);
+      }
+
+      let stop = candidates.length > 0 ? candidates[0] : null;
+      if (!stop) {
+        const found = await lookupStationByName(boardingName, { x: me.lng, y: me.lat });
+        if (seq !== goHomeSeq) return;
+        if (found) {
+          stop = {
+            name: found.name || boardingName,
+            stationId: found.stationId ? String(found.stationId) : '',
+            lat: (typeof found.lat === 'number' ? found.lat : null),
+            lng: (typeof found.lng === 'number' ? found.lng : null),
+            mobileNo: found.mobileNo || ''
+          };
         }
       }
 
       let pair = null;
       if (stop && typeof stop.lat === 'number' && typeof stop.lng === 'number') {
         const hitPair = candidates.find(st => String(st.stationId) !== String(stop.stationId) &&
-          calcDistanceM(stop.lat, stop.lng, Number(st.lat), Number(st.lng)) <= 250);
-        if (hitPair) pair = { name: hitPair.name, stationId: String(hitPair.stationId), lat: Number(hitPair.lat), lng: Number(hitPair.lng) };
+          calcDistanceM(stop.lat, stop.lng, st.lat, st.lng) <= 250);
+        if (hitPair) pair = { name: hitPair.name, stationId: hitPair.stationId, lat: hitPair.lat, lng: hitPair.lng };
       }
 
       ghState.boarding = { name: boardingName, stop, pair, step: firstStep };
