@@ -670,6 +670,230 @@
     }
     .stop-arrival-row:last-of-type { border-bottom: none; }
     .stop-arrival-row strong { color: #15803d; font-size: 23px; }
+    /* v14: 🏠 집으로 버튼 (사이드바·드로어 맨 위 + 홈 화면 상단) */
+    .drawer-home-btn {
+      width: 100%;
+      min-height: 64px;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      font-size: 25px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #fff;
+      background: #1d4ed8;
+      border: 3px solid #1e3a8a;
+      border-radius: 14px;
+      box-shadow: 0 3px 8px rgba(29, 78, 216, 0.35);
+      text-align: center;
+    }
+    .drawer-home-btn.active { background: #1e40af; }
+    .btn-go-home-big {
+      display: block;
+      width: 100%;
+      min-height: 76px;
+      padding: 16px;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #fff;
+      background: #1d4ed8;
+      border: 3px solid #1e3a8a;
+      border-radius: 16px;
+      box-shadow: 0 3px 10px rgba(29, 78, 216, 0.35);
+    }
+    .btn-go-home-big-sub {
+      display: block;
+      margin-top: 4px;
+      font-size: 18px;
+      font-weight: 700;
+      color: #dbeafe;
+      line-height: 1.3;
+    }
+    /* v14: 🏠 집으로 화면 */
+    .home-go-title { font-size: 24px; font-weight: 800; color: #1e3a8a; margin-bottom: 8px; }
+    .home-go-sub { font-size: 19px; font-weight: 700; color: #334155; line-height: 1.45; overflow-wrap: anywhere; }
+    .me-loc-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #eff6ff;
+      border: 2px solid #1d4ed8;
+      font-size: 20px;
+      font-weight: 800;
+      color: #1e3a8a;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .gohome-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+    .btn-gohome-refresh { background: #1d4ed8; color: #fff; min-height: 56px; }
+    .btn-gohome-speak { background: #15803d; color: #fff; min-height: 56px; margin-top: 0; }
+    .manual-loc-box {
+      margin-top: 12px;
+      padding: 12px;
+      border: 2px dashed #ea580c;
+      border-radius: 12px;
+      background: #fff7ed;
+      overflow-wrap: anywhere;
+    }
+    .manual-loc-box label { color: #9a3412; font-size: 19px; margin-bottom: 8px; }
+    .manual-loc-box input[type="text"] { font-size: 19px; padding: 12px; margin-bottom: 8px; }
+    .manual-loc-box .btn-orange, .manual-loc-box .btn-primary { font-size: 19px; padding: 12px; min-height: 52px; }
+    .gh-route-card {
+      background: #fff;
+      border: 3px solid #93c5fd;
+      border-radius: 16px;
+      padding: 16px;
+      margin-top: 12px;
+    }
+    .gh-route-card.is-best { border-color: #15803d; box-shadow: 0 0 0 3px #bbf7d0; }
+    .gh-route-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .gh-kind {
+      display: inline-block;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 12px;
+      color: #fff;
+      line-height: 1.25;
+    }
+    .gh-kind-direct { background: #15803d; }
+    .gh-kind-transfer { background: #ea580c; }
+    .gh-total { font-size: 22px; font-weight: 800; color: #1e3a8a; overflow-wrap: anywhere; }
+    .gh-step {
+      background: #f8fafc;
+      border-left: 6px solid #1d4ed8;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      font-size: 21px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .gh-step .gh-line { font-size: 24px; font-weight: 800; color: #1d4ed8; }
+    .gh-step .gh-stop { font-weight: 800; }
+    .gh-transfer-mid {
+      margin-top: 8px;
+      padding: 10px 12px;
+      background: #fff7ed;
+      border: 2px solid #ea580c;
+      border-radius: 10px;
+      font-size: 20px;
+      font-weight: 800;
+      color: #9a3412;
+      line-height: 1.45;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    .gh-boarding {
+      margin-top: 14px;
+      padding: 14px;
+      border: 2.5px dashed #1d4ed8;
+      border-radius: 14px;
+      background: #f8fafc;
+    }
+    .gh-boarding-title { font-size: 19px; font-weight: 800; color: #1e3a8a; margin-bottom: 4px; }
+    /* v14: 길 건너기 안내 */
+    .cross-box {
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 2.5px solid #1d4ed8;
+      background: #eff6ff;
+    }
+    .cross-badge {
+      display: inline-block;
+      font-size: 22px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 12px;
+      color: #fff;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
+    }
+    .cross-badge-same { background: #15803d; }
+    .cross-badge-cross { background: #dc2626; }
+    .cross-badge-check { background: #475569; }
+    .cross-badge-override { box-shadow: 0 0 0 3px #fde68a; }
+    .cross-dist { margin-top: 8px; font-size: 21px; font-weight: 800; color: #1e3a8a; overflow-wrap: anywhere; }
+    .cross-note { margin-top: 6px; font-size: 18px; font-weight: 700; color: #334155; line-height: 1.45; overflow-wrap: anywhere; }
+    .cross-warn { color: #9a3412; font-weight: 800; }
+    .btn-walk-kakao {
+      display: block;
+      margin-top: 10px;
+      background: #fee500;
+      color: #1f2937;
+      text-align: center;
+      text-decoration: none;
+      padding: 14px 12px;
+      border-radius: 12px;
+      border: 2.5px solid #1f2937;
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    .cross-override-title { margin-top: 12px; font-size: 19px; font-weight: 800; color: #1e3a8a; }
+    .cross-override-row { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+    .cross-override-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 56px;
+      padding: 10px 8px;
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.25;
+      border-radius: 12px;
+      border: 2.5px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      white-space: nowrap;
+    }
+    @media (min-width: 560px) {
+      .cross-override-row { flex-direction: row; }
+    }
+    .cross-override-btn.selected-same { background: #15803d; color: #fff; border-color: #14532d; }
+    .cross-override-btn.selected-cross { background: #dc2626; color: #fff; border-color: #991b1b; }
+    .gh-map {
+      width: 100%;
+      height: 360px;
+      border-radius: 12px;
+      border: 2px solid #1d4ed8;
+      background: #e2e8f0;
+      overflow: hidden;
+      position: relative;
+    }
+    .gh-map-fallback {
+      padding: 16px;
+      font-size: 19px;
+      font-weight: 700;
+      color: #334155;
+      line-height: 1.5;
+    }
+    .pin-me {
+      background: #2563eb;
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 16px;
+      font-weight: 800;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+      white-space: nowrap;
+    }
+    .pin-dist {
+      background: #ffffff;
+      color: #1e3a8a;
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      border: 2px solid #1d4ed8;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      white-space: nowrap;
+    }
+    .near-stop-item { cursor: pointer; }
     /* v13: 넓은 화면(PC·태블릿)에서는 왼쪽 메뉴를 상시 고정 사이드바로 노출 */
     @media (min-width: 768px) {
       .menu-btn { display: none; }
@@ -689,6 +913,7 @@
       .drawer-close { display: none; }
       .drawer-item { font-size: 20px; }
       .drawer-title { font-size: 22px; }
+      .drawer-home-btn { font-size: 22px; min-height: 58px; margin-bottom: 12px; }
       header { margin-left: 260px; }
       .view { margin-left: 260px; }
       .view .container { max-width: 720px; padding: 20px 24px; }
@@ -709,6 +934,8 @@
       <span class="drawer-title">메뉴</span>
       <button type="button" id="drawerClose" class="drawer-close" aria-label="메뉴 닫기" onclick="closeDrawer()">×</button>
     </div>
+    <!-- v14: 어느 화면에서든 누르는 🏠 집으로 (메뉴 맨 위) -->
+    <button type="button" class="drawer-home-btn" id="drawerHomeBtn" onclick="goHomeNow()">🏠 집으로</button>
     <button type="button" class="drawer-item active" data-view="home" aria-current="page" onclick="selectView('home')">🏠 홈 · 길찾기</button>
     <button type="button" class="drawer-item" data-view="dests" onclick="selectView('dests')">📍 저장 목적지 <span class="drawer-count" id="countDests">(0)</span></button>
     <button type="button" class="drawer-item" data-view="stops" onclick="selectView('stops')">🚏 자주 타는 정류장 <span class="drawer-count" id="countStops">(0)</span></button>
@@ -718,6 +945,10 @@
   <!-- 🏠 홈 · 길찾기 -->
   <section class="view active" id="view-home">
     <div class="container">
+      <!-- v14: 홈 화면 상단 큰 🏠 집으로 버튼 -->
+      <div class="card" style="border-color:#1d4ed8; padding:14px;">
+        <button type="button" class="btn-go-home-big" id="homeTopGoHomeBtn" onclick="goHomeNow()">🏠 집으로<span class="btn-go-home-big-sub">지금 있는 곳에서 우리 집 가는 버스 찾기</span></button>
+      </div>
       <!-- 1. 우리 집 주소 -->
       <div class="card">
         <label for="homeAddress">1. 우리 집 정확한 주소</label>
@@ -811,6 +1042,54 @@
     </div>
   </section>
 
+  <!-- 🏠 집으로 (v14) -->
+  <section class="view" id="view-gohome">
+    <div class="container">
+      <div class="card" style="border-color:#1d4ed8;">
+        <div class="home-go-title">🏠 집으로 가는 버스</div>
+        <div id="goHomeIntro" class="home-go-sub">현재 위치를 확인해서 우리 집 가는 버스·환승과 길 건너기 안내를 알려드려요.</div>
+        <div id="goHomeAddrBox" class="me-loc-box" style="display:none;"></div>
+        <div id="goHomeStatus" class="status"></div>
+        <div class="gohome-actions">
+          <button type="button" class="btn-gohome-refresh" id="goHomeRetryBtn" onclick="startGoHome(false)" style="display:none;">🔄 현재 위치 다시 찾기</button>
+          <button type="button" class="btn-gohome-speak" id="goHomeSpeakBtn" onclick="speakSummary()">🔊 소리로 안내 듣기</button>
+        </div>
+        <!-- 우리 집 미설정 안내 -->
+        <div id="goHomeNoHome" class="manual-loc-box" style="display:none; border-style:solid; border-color:#1d4ed8; background:#eff6ff;">
+          <div class="home-go-sub" style="color:#1e3a8a; font-weight:800; font-size:21px;">먼저 우리 집 주소를 설정해 주세요.</div>
+          <button type="button" class="btn-primary" style="margin-top:10px;" onclick="goToHomeAddressInput()">우리 집 주소 입력하러 가기</button>
+        </div>
+        <!-- 위치 수동 검색 (GPS 거부·실패 시) -->
+        <div id="goHomeManualLoc" class="manual-loc-box" style="display:none;">
+          <label for="goHomeManualInput">현재 위치를 직접 검색해 주세요</label>
+          <input type="text" id="goHomeManualInput" placeholder="예: 수원역, 매산로1가" />
+          <button type="button" class="btn-orange" id="goHomeManualBtn" onclick="searchManualLocation()">이 위치에서 집으로 찾기</button>
+        </div>
+      </div>
+
+      <!-- 집으로 가는 버스 경로 -->
+      <div class="card" id="goHomeRouteCard" style="display:none;">
+        <div class="card-title">🚌 집으로 가는 버스</div>
+        <div id="goHomeRouteStatus" class="status" style="margin-top:0;"></div>
+        <div id="goHomeRoutes"></div>
+      </div>
+
+      <!-- 지도: 내 위치 · 탑승 정류장 · 점선 거리 -->
+      <div class="card" id="goHomeMapCard" style="display:none;">
+        <label>🗺️ 내 위치 · 탑승 정류장 (점선 = 직선거리)</label>
+        <div id="goHomeMap" class="gh-map"></div>
+        <div class="cross-note">※ 지도의 점선은 내 위치와 정류장을 직선으로 이은 거리예요. 실제 횡단보도 위치는 지도에서 확인하세요.</div>
+      </div>
+
+      <!-- 내 위치에서 가까운 버스정류장 -->
+      <div class="card" id="goHomeNearCard" style="display:none;">
+        <div class="card-title">🚏 내 위치에서 가까운 버스정류장</div>
+        <div id="goHomeNearSub" class="saved-buses-sub"></div>
+        <ul id="goHomeNearStops" class="info-list"></ul>
+      </div>
+    </div>
+  </section>
+
   <script>
     let lastSummary = '우리 집 주소를 입력하고 주소 저장 버튼을 눌러주세요.';
     let kakaoLoaded = false;
@@ -820,7 +1099,7 @@
     const HOME_COORDS_KEY = 'suwon_home_coords_v1'; // v13: 저장해 둔 집 좌표 (정류장 이름 검색 시 가까운 순 정렬에 사용)
 
     // ── v12: 왼쪽 슬라이드 메뉴(드로어) + 화면 전환 ──
-    const VIEW_NAMES = ['home', 'dests', 'stops', 'buses'];
+    const VIEW_NAMES = ['home', 'dests', 'stops', 'buses', 'gohome'];
 
     function isWideMenu() {
       return window.matchMedia('(min-width: 768px)').matches;
@@ -865,6 +1144,8 @@
         if (active) btn.setAttribute('aria-current', 'page');
         else btn.removeAttribute('aria-current');
       });
+      const ghBtn = document.getElementById('drawerHomeBtn');
+      if (ghBtn) ghBtn.classList.toggle('active', name === 'gohome');
       closeDrawer();
       updateMenuCounts();
       window.scrollTo(0, 0);
@@ -1029,12 +1310,14 @@
 
     // ── v13: 정류장 이름 → stationId 자동 조회 (수원시 정류소 1,516곳 전체에서 이름으로 검색) ──
     //      저장된 집 좌표가 있으면 가까운 순으로 정렬된 결과의 첫 곳을 사용
-    async function lookupStationByName(stationName) {
+    async function lookupStationByName(stationName, refXY) {
       const sn = String(stationName || '').trim();
       if (!sn) return null;
       let url = `/api/bus?type=stops&query=${encodeURIComponent(sn)}`;
-      if (homeCoords && isFinite(Number(homeCoords.x)) && isFinite(Number(homeCoords.y))) {
-        url += `&x=${encodeURIComponent(homeCoords.x)}&y=${encodeURIComponent(homeCoords.y)}`;
+      // v14: 기준 좌표를 넘기면 그 위치 기준 가까운 순 (없으면 기존처럼 저장된 집 좌표)
+      const ref = (refXY && isFinite(Number(refXY.x)) && isFinite(Number(refXY.y))) ? refXY : homeCoords;
+      if (ref && isFinite(Number(ref.x)) && isFinite(Number(ref.y))) {
+        url += `&x=${encodeURIComponent(ref.x)}&y=${encodeURIComponent(ref.y)}`;
       }
       try {
         const res = await fetch(url);
@@ -1294,9 +1577,13 @@
     const ROUTE_CACHE_KEY = 'suwon_route_cache_v1';
     const ROUTE_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
+    function routeCacheKeyPrec(sx, sy, ex, ey, digits) {
+      const r = v => Number(v).toFixed(digits);
+      return `${r(sx)},${r(sy)}->${r(ex)},${r(ey)}`;
+    }
+
     function routeCacheKey(sx, sy, ex, ey) {
-      const r4 = v => Number(v).toFixed(4);
-      return `${r4(sx)},${r4(sy)}->${r4(ex)},${r4(ey)}`;
+      return routeCacheKeyPrec(sx, sy, ex, ey, 4);
     }
 
     function readRouteCache(key) {
@@ -2069,6 +2356,677 @@
       } catch (e) {
         box.innerHTML = '도착정보를 불러오는 중 오류가 발생했습니다.';
       }
+    }
+
+    // ── v14: 🏠 집으로 (어느 화면에서든 현재 위치 → 우리 집 경로 + 가까운 정류장 + 길 건너기 안내) ──
+    const CROSS_OVERRIDE_KEY = 'suwon_cross_override_v1';
+    let goHomeSeq = 0;
+    let ghState = { me: null, nearStops: [], routes: [], boarding: null };
+
+    function goToHomeAddressInput() {
+      selectView('home');
+      const el = document.getElementById('homeAddress');
+      if (el) {
+        try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+        el.focus();
+      }
+    }
+
+    function goHomeNow() {
+      // v14: 어느 화면에서 불러도 '집으로' 화면으로 전환한 뒤 현재 위치부터 확인
+      selectView('gohome');
+      startGoHome(false);
+    }
+
+    function getCurrentPositionAsync() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject({ code: 0 });
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: Number(pos.coords.latitude),
+            lng: Number(pos.coords.longitude),
+            accuracy: pos.coords.accuracy ? Math.round(pos.coords.accuracy) : 0,
+            label: '현재 위치',
+            manual: false
+          }),
+          (err) => reject(err),
+          { enableHighAccuracy: true, timeout: 8000, maximumAge: 0 }
+        );
+      });
+    }
+
+    function geolocationFailMessage(err) {
+      const code = err && err.code;
+      if (code === 1) return '위치 권한이 꺼져 있어요. 브라우저에서 위치 허용을 켜거나, 아래에 현재 위치를 직접 검색해 주세요.';
+      if (code === 3) return '현재 위치를 확인하는 시간이 초과됐어요(8초). 아래에 현재 위치를 직접 검색해 주세요.';
+      if (code === 0) return '이 기기에서는 위치 기능을 사용할 수 없어요. 아래에 현재 위치를 직접 검색해 주세요.';
+      return '현재 위치를 찾지 못했어요. 아래에 현재 위치를 직접 검색해 주세요.';
+    }
+
+    function showGoHomeSections(opts) {
+      const o = opts || {};
+      const toggle = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? 'block' : 'none'; };
+      toggle('goHomeNoHome', !!o.noHome);
+      toggle('goHomeManualLoc', !!o.manual);
+      toggle('goHomeAddrBox', !!o.addr);
+      toggle('goHomeRouteCard', !!o.route);
+      toggle('goHomeMapCard', !!o.map);
+      toggle('goHomeNearCard', !!o.near);
+      toggle('goHomeRetryBtn', !!o.retry);
+    }
+
+    async function startGoHome(force) {
+      const seq = ++goHomeSeq;
+      const statusEl = document.getElementById('goHomeStatus');
+      const addrBox = document.getElementById('goHomeAddrBox');
+      const routesEl = document.getElementById('goHomeRoutes');
+      const routeStatus = document.getElementById('goHomeRouteStatus');
+      const mapEl = document.getElementById('goHomeMap');
+      ghState = { me: null, nearStops: [], routes: [], boarding: null };
+
+      if (routesEl) routesEl.innerHTML = '';
+      if (routeStatus) routeStatus.textContent = '';
+      if (mapEl) mapEl.innerHTML = '';
+      showGoHomeSections({});
+      if (currentView !== 'gohome') selectView('gohome');
+
+      if (!homeCoords) {
+        if (addrBox) addrBox.style.display = 'none';
+        if (statusEl) statusEl.textContent = '먼저 우리 집 주소를 설정해 주세요.';
+        showGoHomeSections({ noHome: true });
+        lastSummary = '먼저 우리 집 주소를 설정해 주세요. 홈 화면에서 우리 집 주소를 저장하면 집으로 가는 버스를 알려 드립니다.';
+        return;
+      }
+
+      const homeLabel = localStorage.getItem('suwon_home_address') || homeCoords.name || '우리 집';
+      if (addrBox) {
+        addrBox.innerHTML = `🏠 우리 집: ${escapeHtml(homeLabel)}`;
+        addrBox.style.display = 'block';
+      }
+      if (statusEl) statusEl.textContent = '📡 현재 위치를 확인하고 있어요... (최대 8초)';
+      showGoHomeSections({ addr: true });
+
+      try {
+        const me = await getCurrentPositionAsync();
+        if (seq !== goHomeSeq) return;
+        await runGoHome(me, force === true, seq);
+      } catch (err) {
+        if (seq !== goHomeSeq) return;
+        if (statusEl) statusEl.textContent = geolocationFailMessage(err);
+        showGoHomeSections({ addr: true, manual: true, retry: true });
+        lastSummary = '현재 위치를 확인하지 못했어요. 아래에서 현재 위치를 직접 검색해서 집으로 가는 버스를 찾아보세요.';
+      }
+    }
+
+    async function searchManualLocation() {
+      const inputEl = document.getElementById('goHomeManualInput');
+      const statusEl = document.getElementById('goHomeStatus');
+      const q = inputEl ? inputEl.value.trim() : '';
+      if (!q) {
+        if (statusEl) statusEl.textContent = '현재 위치로 사용할 장소 이름을 입력해 주세요.';
+        return;
+      }
+      if (!homeCoords) { startGoHome(false); return; }
+      const seq = ++goHomeSeq;
+      if (statusEl) statusEl.textContent = `'${q}' 위치를 찾고 있어요...`;
+      try {
+        const res = await fetch(`/api/bus?type=keyword&query=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const docs = Array.isArray(data.documents) ? data.documents : [];
+        if (seq !== goHomeSeq) return;
+        if (docs.length === 0) {
+          if (statusEl) statusEl.textContent = `'${q}' 위치를 찾지 못했어요. 다른 이름(예: 수원역)으로 입력해 주세요.`;
+          showGoHomeSections({ addr: true, manual: true, retry: true });
+          return;
+        }
+        const d = docs[0];
+        const lat = Number(d.y);
+        const lng = Number(d.x);
+        if (!isFinite(lat) || !isFinite(lng)) {
+          if (statusEl) statusEl.textContent = '위치 좌표를 가져오지 못했어요. 다른 이름으로 입력해 주세요.';
+          return;
+        }
+        const me = { lat, lng, accuracy: 0, label: `${d.place_name || q} (직접 검색)`, manual: true };
+        await runGoHome(me, false, seq);
+      } catch (e) {
+        if (seq !== goHomeSeq) return;
+        if (statusEl) statusEl.textContent = '위치를 찾는 중 오류가 발생했습니다.';
+      }
+    }
+
+    async function runGoHome(me, force, seq) {
+      const statusEl = document.getElementById('goHomeStatus');
+      const routeCard = document.getElementById('goHomeRouteCard');
+      const routeStatus = document.getElementById('goHomeRouteStatus');
+      const routesEl = document.getElementById('goHomeRoutes');
+
+      ghState = { me, nearStops: [], routes: [], boarding: null };
+      showGoHomeSections({ addr: true, retry: true, route: true });
+
+      if (statusEl) {
+        const acc = me.accuracy ? ` (정확도 약 ${me.accuracy}m)` : '';
+        statusEl.textContent = `📍 ${me.label || '현재 위치'} 확인됨 · 위도 ${me.lat.toFixed(4)}, 경도 ${me.lng.toFixed(4)}${acc}`;
+      }
+
+      // 1) 현재 위치 주변 버스정류장 (수원시 정류소 1,516곳 · 가까운 순 6곳)
+      let nearStops = [];
+      try {
+        const res = await fetch(`/api/bus?type=stops&x=${encodeURIComponent(me.lng)}&y=${encodeURIComponent(me.lat)}`);
+        const data = await res.json();
+        nearStops = Array.isArray(data.stops) ? data.stops : [];
+      } catch (e) { nearStops = []; }
+      if (seq !== goHomeSeq) return;
+      ghState.nearStops = nearStops;
+      renderGoHomeNearby(nearStops, me);
+
+      // 2) 현재 위치 → 우리 집 경로 (ODsay, 7일 캐시 · 좌표 소수점 3자리 반올림 키)
+      routeCard.style.display = 'block';
+      routeStatus.textContent = '우리 집까지 가는 버스를 찾고 있어요...';
+
+      const sx = Number(me.lng).toFixed(3);
+      const sy = Number(me.lat).toFixed(3);
+      const ex = Number(homeCoords.x).toFixed(3);
+      const ey = Number(homeCoords.y).toFixed(3);
+      const cacheKey = routeCacheKeyPrec(sx, sy, ex, ey, 3);
+      const cached = force ? null : readRouteCache(cacheKey);
+
+      let routes = [];
+      if (cached) {
+        routes = cached.routes;
+      } else {
+        try {
+          const res = await fetch(`/api/bus?type=route&sx=${sx}&sy=${sy}&ex=${ex}&ey=${ey}`);
+          const data = await res.json();
+          if (seq !== goHomeSeq) return;
+          if (!data || data.error) {
+            routeStatus.textContent = `경로 조회 안내: ${(data && data.error) || '버스 경로를 불러오지 못했어요.'}`;
+            renderGoHomeFallback(me);
+            return;
+          }
+          routes = Array.isArray(data.routes) ? data.routes : [];
+          if (routes.length > 0) writeRouteCache(cacheKey, routes, '우리 집');
+        } catch (e) {
+          if (seq !== goHomeSeq) return;
+          routeStatus.textContent = '경로를 불러오는 중 오류가 발생했습니다.';
+          renderGoHomeFallback(me);
+          return;
+        }
+      }
+      if (seq !== goHomeSeq) return;
+      if (routes.length === 0) {
+        routeStatus.textContent = '우리 집까지 가는 버스 경로를 찾지 못했어요. 아래 카카오맵 길찾기로 확인해 주세요.';
+        renderGoHomeFallback(me);
+        return;
+      }
+      ghState.routes = routes;
+
+      const cacheHtml = cached
+        ? `<div class="cache-note">💾 저장된 경로를 불러왔어요 (API 호출 절약)<br /><button type="button" class="cache-requery" onclick="startGoHome(true)">경로 다시 조회</button></div>`
+        : '';
+      routeStatus.textContent = `우리 집까지 추천 경로 ${routes.length}건 · 첫 번째 경로를 크게 보여드려요`;
+      routesEl.innerHTML = cacheHtml + renderGoHomeRoutes(routes);
+
+      // 3) 대표 탑승 정류장(첫 경로의 첫 버스 단계) 위치·반대편 쌍 조회 + 길 건너기 안내
+      const firstRoute = routes[0];
+      const steps = Array.isArray(firstRoute.steps) ? firstRoute.steps : [];
+      const firstBusStep = steps.find(s => s.mode === '버스') || steps[0] || null;
+      if (firstBusStep && firstBusStep.startName) {
+        await setupBoardingGuide(me, firstBusStep, nearStops, seq);
+        if (seq !== goHomeSeq) return;
+      }
+
+      // 4) 지도 (내 위치 · 탑승 정류장 · 점선 직선거리)
+      await drawGoHomeMap();
+      if (seq !== goHomeSeq) return;
+      lastSummary = buildGoHomeSummary(firstRoute, ghState.boarding);
+    }
+
+    function renderGoHomeFallback(me) {
+      const routesEl = document.getElementById('goHomeRoutes');
+      if (!routesEl) return;
+      const addr = localStorage.getItem('suwon_home_address') || (homeCoords && homeCoords.name) || '우리 집';
+      let html = '<div class="cross-note">버스 경로를 불러오지 못했어요. 아래 버튼으로 카카오맵 길찾기를 이용해 주세요.</div>';
+      if (me && homeCoords) {
+        const from = `https://map.kakao.com/link/from/${encodeURIComponent('현재 위치')},${me.lat},${me.lng}/to/${encodeURIComponent(addr)},${homeCoords.y},${homeCoords.x}`;
+        html += `<a class="btn-kakao" style="margin-top:10px;" href="${from}" target="_blank" rel="noopener noreferrer"><span class="btn-kakao-label"><span class="btn-kakao-line">🗺️ 카카오맵으로</span><span class="btn-kakao-line">길찾기 열기</span></span></a>`;
+      }
+      routesEl.innerHTML = html;
+      lastSummary = '우리 집까지 가는 버스 경로를 지금은 불러오지 못했어요. 카카오맵 길찾기로 확인해 주세요.';
+    }
+
+    function renderGoHomeNearby(stops, me) {
+      const card = document.getElementById('goHomeNearCard');
+      const sub = document.getElementById('goHomeNearSub');
+      const listEl = document.getElementById('goHomeNearStops');
+      if (!card || !listEl) return;
+      card.style.display = 'block';
+
+      const valid = (Array.isArray(stops) ? stops : []).filter(st => st && st.name);
+      const nearest = valid.length > 0 && typeof valid[0].distance === 'number' ? valid[0].distance : null;
+      if (valid.length === 0 || (nearest != null && nearest > 3000)) {
+        if (sub) sub.textContent = '현재 위치 주변(수원시)에서 가까운 버스정류장을 찾지 못했어요.';
+        listEl.innerHTML = `<li class="boarding-empty">지금 계신 곳이 수원시 밖이라면 수원 버스 정류장 정보가 나오지 않아요. 아래 지도·카카오맵 안내로 확인해 주세요.</li>`;
+        return;
+      }
+      if (sub) sub.textContent = '가까운 순서예요. 정류장을 누르면 지금 오는 버스를 알려드려요.';
+      listEl.innerHTML = valid.slice(0, 6).map((st, i) => {
+        const dist = typeof st.distance === 'number' ? st.distance : calcDistanceM(me.lat, me.lng, Number(st.lat), Number(st.lng));
+        const walk = Math.max(1, Math.round(dist / 60));
+        const tip = st.stationId ? ' · 누르면 실시간 도착' : '';
+        return `
+          <li class="stop-item near-stop-item" id="ghNear-${i}" onclick="loadGoHomeNearArrival(${i})">
+            <div class="boarding-name" style="font-size:22px;">${escapeHtml(st.name)}</div>
+            <div class="stop-meta">약 ${dist}m · 도보 약 ${walk}분${tip}</div>
+            <div id="ghNearArr-${i}" class="arrival-box" style="display:none;"></div>
+          </li>`;
+      }).join('');
+    }
+
+    async function loadGoHomeNearArrival(i) {
+      const st = ghState.nearStops && ghState.nearStops[i];
+      const box = document.getElementById(`ghNearArr-${i}`);
+      if (!st || !box) return;
+      box.style.display = 'block';
+      if (!st.stationId) { box.innerHTML = '이 정류장 번호를 찾지 못해 실시간 도착 정보를 표시할 수 없어요.'; return; }
+      box.innerHTML = '실시간 도착 정보를 불러오는 중...';
+      try {
+        const res = await fetch(`/api/bus?type=arrival&stationId=${encodeURIComponent(st.stationId)}`);
+        const data = await res.json();
+        const list = Array.isArray(data.arrivals) ? data.arrivals : [];
+        if (list.length === 0) { box.innerHTML = '지금 도착 예정인 버스가 없어요.'; return; }
+        box.innerHTML = `<div class="stop-arrival-head">⏱️ 실시간 도착 · ${escapeHtml(st.name)}</div>` + list.slice(0, 5).map(b => {
+          const lineLabel = formatBusLine(b.routeName || '버스');
+          const minText = b.predictTime1 ? `${b.predictTime1}분 후 도착` : '도착 정보 없음';
+          const locNo = (b.locationNo1 === undefined || b.locationNo1 === null) ? '' : String(b.locationNo1).trim();
+          const locText = locNo ? ` · ${locNo}정거장 전` : '';
+          return `<div class="stop-arrival-row">🚌 <strong>${escapeHtml(lineLabel)}</strong> · ${escapeHtml(minText)}${escapeHtml(locText)}</div>`;
+        }).join('');
+      } catch (e) {
+        box.innerHTML = '실시간 도착 정보를 불러오지 못했어요.';
+      }
+    }
+
+    function linesLabelFromText(line) {
+      const tokens = splitLineTokens(line).map(t => t.replace(/\(.*?\)/g, '').trim()).filter(Boolean);
+      if (tokens.length === 0) return '버스';
+      const joined = tokens.join(', ');
+      return /번$/.test(joined) ? joined : `${joined}번`;
+    }
+
+    function renderGoHomeRoutes(routes) {
+      return routes.map((r, idx) => {
+        const steps = Array.isArray(r.steps) ? r.steps : [];
+        const kindBadge = r.isDirect
+          ? `<span class="gh-kind gh-kind-direct">🚌 직행 (한 번에)</span>`
+          : `<span class="gh-kind gh-kind-transfer">🔄 ${escapeHtml(String(r.transferCount))}번 환승</span>`;
+
+        const stepsHtml = steps.map((s, i) => {
+          const lineLabel = s.mode === '버스' ? linesLabelFromText(s.line) : String(s.line || '지하철');
+          const icon = s.mode === '버스' ? '🚌' : '🚇';
+          const stepHtml = `
+            <div class="gh-step">
+              <div class="gh-line">${icon} ${escapeHtml(lineLabel)}</div>
+              <div>타는 곳: <span class="gh-stop">${escapeHtml(s.startName)}</span></div>
+              <div>내리는 곳: <span class="gh-stop">${escapeHtml(s.endName)}</span></div>
+              <div>${escapeHtml(String(s.stationCount))}정류장 이동 · 약 ${escapeHtml(String(s.sectionTime))}분</div>
+            </div>`;
+          const next = steps[i + 1];
+          let transferHtml = '';
+          if (next) {
+            const nextLabel = next.mode === '버스' ? linesLabelFromText(next.line) : String(next.line || '지하철');
+            transferHtml = `<div class="gh-transfer-mid">🔄 환승 지점: <strong>${escapeHtml(s.endName)}</strong>에서 내려 <strong>${escapeHtml(nextLabel)}</strong> ${next.mode === '버스' ? '버스' : '지하철'}로 갈아타세요</div>`;
+          }
+          return stepHtml + transferHtml;
+        }).join('');
+
+        const firstBus = steps.find(s => s.mode === '버스') || steps[0] || null;
+        const boardingBlock = (idx === 0 && firstBus) ? `
+          <div class="gh-boarding" id="ghBoardingBox">
+            <div class="gh-boarding-title">🚏 타는 정류장 자세히 · 실시간 도착 · 길 건너기 안내</div>
+            <div class="boarding-name" id="ghBoardingName">${escapeHtml(firstBus.startName || '')}</div>
+            <div class="boarding-lines" id="ghBoardingLines">🚌 ${escapeHtml(firstBus.mode === '버스' ? linesLabelFromText(firstBus.line) : String(firstBus.line || ''))}</div>
+            <div id="ghArrival" class="arrival-box" style="display:none;"></div>
+            <div id="ghCrossBox" class="cross-box" style="display:none;"></div>
+          </div>` : '';
+
+        return `
+          <div class="gh-route-card${idx === 0 ? ' is-best' : ''}" id="ghRoute-${idx}">
+            <div class="gh-route-head">
+              ${kindBadge}
+              ${idx === 0 ? '<span class="badge" style="background:#15803d;">⭐ 추천</span>' : ''}
+            </div>
+            <div class="gh-total">⏱️ 약 ${escapeHtml(String(r.totalTime))}분 · 💳 ${Number(r.payment || 0).toLocaleString()}원</div>
+            ${stepsHtml}
+            ${boardingBlock}
+          </div>`;
+      }).join('');
+    }
+
+    // ── v14: 길 건너기 안내 (정확한 횡단보도 데이터가 없으므로 추정 + 직접 표시로 확정) ──
+    function crossOverrideKey(stop) {
+      if (stop && stop.stationId) return 'sid:' + String(stop.stationId);
+      const nm = normalizeStopName((stop && (stop.name || stop.stationName)) || '');
+      return nm ? 'name:' + nm : '';
+    }
+
+    function readCrossOverrides() {
+      try {
+        const raw = localStorage.getItem(CROSS_OVERRIDE_KEY);
+        if (!raw) return {};
+        const obj = JSON.parse(raw);
+        return (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function getCrossOverride(stop) {
+      const key = crossOverrideKey(stop);
+      if (!key) return null;
+      const v = readCrossOverrides()[key];
+      return (v === 'same' || v === 'cross') ? v : null;
+    }
+
+    function setCrossOverride(stop, value) {
+      const key = crossOverrideKey(stop);
+      if (!key) return;
+      const all = readCrossOverrides();
+      if (value === 'same' || value === 'cross') all[key] = value;
+      else delete all[key];
+      try { localStorage.setItem(CROSS_OVERRIDE_KEY, JSON.stringify(all)); } catch (e) {}
+    }
+
+    function classifyGoHomeCross(me, stop, pair, override) {
+      if (override === 'same') {
+        return {
+          kind: 'same', override: true,
+          badge: '🟢 바로 타기 (직접 표시)',
+          badgeCls: 'cross-badge-same cross-badge-override',
+          reason: '현장에서 확인해 🟢 바로 타기로 직접 표시해 둔 정류장이에요.'
+        };
+      }
+      if (override === 'cross') {
+        return {
+          kind: 'cross', override: true,
+          badge: '🔴 길 건너기 (직접 표시)',
+          badgeCls: 'cross-badge-cross cross-badge-override',
+          reason: '현장에서 확인해 🔴 길 건너기로 직접 표시해 둔 정류장이에요.'
+        };
+      }
+      if (!stop || typeof stop.lat !== 'number' || typeof stop.lng !== 'number' || !me) {
+        return {
+          kind: 'check', override: false,
+          badge: '⚪ 지도에서 확인 권장',
+          badgeCls: 'cross-badge-check',
+          reason: '정류장 위치를 확인하지 못했어요. 지도나 카카오맵에서 정류장 위치를 확인해 주세요.'
+        };
+      }
+      const dist = calcDistanceM(me.lat, me.lng, stop.lat, stop.lng);
+      if (pair && typeof pair.lat === 'number' && typeof pair.lng === 'number') {
+        const dPair = calcDistanceM(me.lat, me.lng, pair.lat, pair.lng);
+        if (dist <= 150 && dist + 15 < dPair) {
+          return {
+            kind: 'same', override: false,
+            badge: '🟢 같은 쪽 추정',
+            badgeCls: 'cross-badge-same',
+            reason: `같은 이름 정류장이 길 양쪽에 있어요. 내 위치에서 ${dist}m로 더 가까운 쪽이에요. 반대편 정류장은 ${dPair}m 떨어져 있어요.`
+          };
+        }
+        return {
+          kind: 'cross', override: false,
+          badge: '🔴 길 건너기 확인 필요',
+          badgeCls: 'cross-badge-cross',
+          reason: `같은 이름 정류장이 길 양쪽에 있어요(반대편 ${dPair}m, 이 정류장 ${dist}m). 내 쪽이 아닐 수 있으니 건널 곳을 확인하세요.`
+        };
+      }
+      if (dist >= 150) {
+        return {
+          kind: 'cross', override: false,
+          badge: '🔴 길 건너기 확인 필요',
+          badgeCls: 'cross-badge-cross',
+          reason: `정류장이 ${dist}m 떨어져 있어요. 길 건너편일 수 있으니 지도에서 확인하세요.`
+        };
+      }
+      return {
+        kind: 'check', override: false,
+        badge: '⚪ 지도에서 확인 권장',
+        badgeCls: 'cross-badge-check',
+        reason: `정류장이 내 위치에서 ${dist}m 앞에 있어요. 같은 이름 정류장이 한 곳뿐이라 길 건너 여부를 알 수 없어요. 지도에서 확인하세요.`
+      };
+    }
+
+    async function setupBoardingGuide(me, firstStep, nearStops, seq) {
+      const boardingName = String(firstStep.startName || '').trim();
+      let sameNameStops = [];
+      try {
+        const res = await fetch(`/api/bus?type=stops&query=${encodeURIComponent(boardingName)}&x=${encodeURIComponent(me.lng)}&y=${encodeURIComponent(me.lat)}`);
+        const data = await res.json();
+        sameNameStops = (Array.isArray(data.stops) ? data.stops : [])
+          .filter(st => st && st.stationId && typeof st.lat === 'number' && typeof st.lng === 'number');
+      } catch (e) { sameNameStops = []; }
+      if (seq !== goHomeSeq) return;
+
+      const candidates = sameNameStops.filter(st => namesMatch(st.name || '', boardingName));
+      const distOf = (st) => (typeof st.distance === 'number' ? st.distance : calcDistanceM(me.lat, me.lng, Number(st.lat), Number(st.lng)));
+      candidates.sort((a, b) => distOf(a) - distOf(b));
+
+      let stop = null;
+      if (candidates.length > 0) {
+        const c = candidates[0];
+        stop = { name: c.name || boardingName, stationId: String(c.stationId), lat: Number(c.lat), lng: Number(c.lng), mobileNo: c.mobileNo || '' };
+      } else {
+        const nearHit = (nearStops || []).find(st => st && namesMatch(st.name || '', boardingName) && typeof st.lat === 'number');
+        if (nearHit) {
+          stop = { name: nearHit.name || boardingName, stationId: nearHit.stationId ? String(nearHit.stationId) : '', lat: Number(nearHit.lat), lng: Number(nearHit.lng), mobileNo: nearHit.mobileNo || '' };
+        } else {
+          const found = await lookupStationByName(boardingName, { x: me.lng, y: me.lat });
+          if (seq !== goHomeSeq) return;
+          if (found) {
+            stop = {
+              name: found.name || boardingName,
+              stationId: found.stationId ? String(found.stationId) : '',
+              lat: (typeof found.lat === 'number' ? found.lat : null),
+              lng: (typeof found.lng === 'number' ? found.lng : null),
+              mobileNo: found.mobileNo || ''
+            };
+          }
+        }
+      }
+
+      let pair = null;
+      if (stop && typeof stop.lat === 'number' && typeof stop.lng === 'number') {
+        const hitPair = candidates.find(st => String(st.stationId) !== String(stop.stationId) &&
+          calcDistanceM(stop.lat, stop.lng, Number(st.lat), Number(st.lng)) <= 250);
+        if (hitPair) pair = { name: hitPair.name, stationId: String(hitPair.stationId), lat: Number(hitPair.lat), lng: Number(hitPair.lng) };
+      }
+
+      ghState.boarding = { name: boardingName, stop, pair, step: firstStep };
+      renderCrossBox();
+      loadGoHomeArrival();
+    }
+
+    function renderCrossBox() {
+      const box = document.getElementById('ghCrossBox');
+      if (!box) return;
+      const b = ghState.boarding;
+      const me = ghState.me;
+      if (!b) { box.style.display = 'none'; return; }
+
+      const stop = b.stop;
+      const keyTarget = (stop && (stop.stationId || stop.name)) ? stop : { name: b.name };
+      const override = getCrossOverride(keyTarget);
+      const info = classifyGoHomeCross(me, stop, b.pair, override);
+      const hasCoords = !!(stop && typeof stop.lat === 'number' && typeof stop.lng === 'number');
+      const dist = hasCoords ? calcDistanceM(me.lat, me.lng, stop.lat, stop.lng) : null;
+      const walkMin = dist != null ? Math.max(1, Math.round(dist / 60)) : null;
+
+      let html = `<div class="cross-badge ${info.badgeCls}" id="ghCrossBadge">${escapeHtml(info.badge)}</div>`;
+      if (hasCoords) {
+        html += `<div class="cross-dist">📍 내 위치 → ${escapeHtml(stop.name)} 정류장: 직선 ${dist}m (도보 약 ${walkMin}분)</div>`;
+      }
+      html += `<div class="cross-note">${escapeHtml(info.reason)}</div>`;
+      html += `<div class="cross-note cross-warn">※ 실제 횡단보도 위치는 지도에서 확인하세요</div>`;
+      if (hasCoords) {
+        const walkUrl = `https://map.kakao.com/link/from/${encodeURIComponent('내위치')},${me.lat},${me.lng}/to/${encodeURIComponent(stop.name)},${stop.lat},${stop.lng}`;
+        html += `<a class="btn-walk-kakao" id="ghWalkLink" href="${walkUrl}" target="_blank" rel="noopener noreferrer">🚶 도보 길찾기(카카오맵) 열기</a>`;
+      } else {
+        const searchUrl = `https://map.kakao.com/link/search/${encodeURIComponent(b.name + ' 정류장')}`;
+        html += `<a class="btn-walk-kakao" id="ghWalkLink" href="${searchUrl}" target="_blank" rel="noopener noreferrer">🗺️ 카카오맵에서 ${escapeHtml(b.name)} 정류장 보기</a>`;
+      }
+      const selSame = override === 'same' ? ' selected-same' : '';
+      const selCross = override === 'cross' ? ' selected-cross' : '';
+      html += `<div class="cross-override-title">직접 표시: 현장에서 확인한 곳은 눌러서 확정할 수 있어요</div>
+        <div class="cross-override-row">
+          <button type="button" class="cross-override-btn${selSame}" id="ghOvSame" aria-pressed="${override === 'same'}" onclick="applyCrossOverride('same')">🟢 바로 타기</button>
+          <button type="button" class="cross-override-btn${selCross}" id="ghOvCross" aria-pressed="${override === 'cross'}" onclick="applyCrossOverride('cross')">🔴 길 건너기</button>
+        </div>`;
+      box.innerHTML = html;
+      box.style.display = 'block';
+    }
+
+    function applyCrossOverride(value) {
+      const b = ghState.boarding;
+      if (!b) return;
+      const keyTarget = (b.stop && (b.stop.stationId || b.stop.name)) ? b.stop : { name: b.name };
+      if (!crossOverrideKey(keyTarget)) return;
+      const ov = (value === 'same' || value === 'cross') ? value : null;
+      setCrossOverride(keyTarget, ov);
+      renderCrossBox();
+      drawGoHomeMap();
+      const info = classifyGoHomeCross(ghState.me, b.stop, b.pair, ov);
+      const route = ghState.routes && ghState.routes[0];
+      lastSummary = `'${b.name}' 정류장을 ${ov === 'same' ? '바로 타는 곳' : '길 건너는 곳'}으로 직접 표시했어요. ${info.badge.replace(/[🟢🔴⚪]\s*/g, '')}`;
+      if (route) lastSummary = buildGoHomeSummary(route, ghState.boarding);
+    }
+
+    async function loadGoHomeArrival() {
+      const box = document.getElementById('ghArrival');
+      if (!box) return;
+      const b = ghState.boarding;
+      const stop = b && b.stop;
+      box.style.display = 'block';
+      if (!stop || !stop.stationId) {
+        box.innerHTML = '정류장 번호를 찾지 못해 실시간 도착 정보는 표시할 수 없어요. 위 도보 길찾기로 정류장을 확인해 주세요.';
+        return;
+      }
+      box.innerHTML = '실시간 버스 도착 정보를 불러오는 중...';
+      try {
+        const res = await fetch(`/api/bus?type=arrival&stationId=${encodeURIComponent(stop.stationId)}`);
+        const data = await res.json();
+        const list = Array.isArray(data.arrivals) ? data.arrivals : [];
+        if (list.length === 0) {
+          box.innerHTML = '<div class="bus-arrival-guide">지금 이 정류장에 도착 예정인 버스가 없어요.</div>';
+          return;
+        }
+        const wantTokens = splitLineTokens(b.step && b.step.line ? b.step.line : '').map(t => normalizeBusLine(t)).filter(Boolean);
+        const isWant = (name) => wantTokens.includes(normalizeBusLine(name));
+        const sorted = list.slice().sort((a, c) => Number(isWant(c.routeName)) - Number(isWant(a.routeName)));
+        const rows = sorted.slice(0, 5).map(item => {
+          const lineLabel = formatBusLine(item.routeName || '버스');
+          const minText = item.predictTime1 ? `${item.predictTime1}분 후 도착` : '도착 정보 없음';
+          const locNo = (item.locationNo1 === undefined || item.locationNo1 === null) ? '' : String(item.locationNo1).trim();
+          const locText = locNo ? ` · ${locNo}정거장 전` : '';
+          const star = isWant(item.routeName) ? '⭐ ' : '';
+          return `<div class="stop-arrival-row">${star}🚌 <strong>${escapeHtml(lineLabel)}</strong> · ${escapeHtml(minText)}${escapeHtml(locText)}</div>`;
+        }).join('');
+        box.innerHTML = `<div class="stop-arrival-head">⏱️ 실시간 도착 · ${escapeHtml(stop.name)} 정류장</div>${rows}`;
+      } catch (e) {
+        box.innerHTML = '<div class="bus-arrival-guide">실시간 도착 정보를 불러오지 못했어요. 위 도보 길찾기로 확인해 주세요.</div>';
+      }
+    }
+
+    async function drawGoHomeMap() {
+      const mapCard = document.getElementById('goHomeMapCard');
+      const mapEl = document.getElementById('goHomeMap');
+      const me = ghState.me;
+      if (!mapCard || !mapEl || !me) return;
+      mapCard.style.display = 'block';
+      const b = ghState.boarding;
+      const stop = b && b.stop;
+      const hasStop = !!(stop && typeof stop.lat === 'number' && typeof stop.lng === 'number');
+      const override = b ? getCrossOverride((stop && (stop.stationId || stop.name)) ? stop : { name: b.name }) : null;
+      const info = hasStop ? classifyGoHomeCross(me, stop, b.pair, override) : null;
+
+      const sdkOk = await loadKakaoSdk();
+      if (!sdkOk) {
+        mapEl.innerHTML = '<div class="gh-map-fallback">지도를 불러올 수 없어요.<br />아래 도보 길찾기(카카오맵) 버튼으로 내 위치와 정류장 위치를 확인해 주세요.</div>';
+        return;
+      }
+      mapEl.innerHTML = '';
+      try {
+        const mePos = new kakao.maps.LatLng(me.lat, me.lng);
+        const map = new kakao.maps.Map(mapEl, { center: mePos, level: 3 });
+        new kakao.maps.CustomOverlay({ map, position: mePos, content: '<div class="pin-me">내 위치</div>', yAnchor: 1.1 });
+
+        const lineColor = info && info.kind === 'cross' ? '#dc2626' : (info && info.kind === 'same' ? '#15803d' : '#475569');
+        if (hasStop) {
+          const stopPos = new kakao.maps.LatLng(stop.lat, stop.lng);
+          new kakao.maps.CustomOverlay({
+            map,
+            position: stopPos,
+            content: `<div class="pin-stop" style="background:${lineColor};">🚏 ${escapeHtml(stop.name)}</div>`,
+            yAnchor: 1.1
+          });
+          // 내 위치 → 정류장 점선 (직선거리)
+          const dist = calcDistanceM(me.lat, me.lng, stop.lat, stop.lng);
+          try {
+            const polyline = new kakao.maps.Polyline({ map, path: [mePos, stopPos], strokeWeight: 6, strokeColor: lineColor, strokeOpacity: 0.9, strokeStyle: 'shortdash' });
+            if (polyline && typeof polyline.setMap === 'function') polyline.setMap(map);
+          } catch (ePoly) {
+            const polyline = new kakao.maps.Polyline({ map, path: [mePos, stopPos], strokeWeight: 6, strokeColor: lineColor, strokeOpacity: 0.9, strokeStyle: 'solid' });
+            if (polyline && typeof polyline.setMap === 'function') polyline.setMap(map);
+          }
+          const midPos = new kakao.maps.LatLng((me.lat + stop.lat) / 2, (me.lng + stop.lng) / 2);
+          new kakao.maps.CustomOverlay({ map, position: midPos, content: `<div class="pin-dist">점선 = 직선 ${dist}m</div>`, yAnchor: 0.5 });
+        }
+
+        // 우리 집 핀 (가까우면 지도 안에 함께 표시)
+        if (homeCoords && isFinite(Number(homeCoords.x)) && isFinite(Number(homeCoords.y))) {
+          new kakao.maps.CustomOverlay({
+            map,
+            position: new kakao.maps.LatLng(Number(homeCoords.y), Number(homeCoords.x)),
+            content: '<div class="pin-home">우리 집</div>',
+            yAnchor: 1.1
+          });
+        }
+
+        const pts = [{ lat: me.lat, lng: me.lng }];
+        if (hasStop) pts.push({ lat: stop.lat, lng: stop.lng });
+        const lats = pts.map(p => p.lat);
+        const lngs = pts.map(p => p.lng);
+        const minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
+        const minLng = Math.min.apply(null, lngs), maxLng = Math.max.apply(null, lngs);
+        const latPad = Math.max((maxLat - minLat) * 0.6, 0.0015);
+        const lngPad = Math.max((maxLng - minLng) * 0.6, 0.002);
+        const bounds = new kakao.maps.LatLngBounds();
+        bounds.extend(new kakao.maps.LatLng(minLat - latPad, minLng - lngPad));
+        bounds.extend(new kakao.maps.LatLng(maxLat + latPad, maxLng + lngPad));
+        map.setBounds(bounds);
+      } catch (e) {
+        mapEl.innerHTML = '<div class="gh-map-fallback">지도를 그리는 중 문제가 생겼어요.<br />아래 도보 길찾기(카카오맵) 버튼으로 확인해 주세요.</div>';
+      }
+    }
+
+    function buildGoHomeSummary(route, boarding) {
+      if (!route) return '우리 집까지 가는 버스를 찾지 못했어요.';
+      const steps = Array.isArray(route.steps) ? route.steps : [];
+      const first = steps[0];
+      const won = Number(route.payment || 0).toLocaleString();
+      if (!first) return `우리 집까지 약 ${route.totalTime}분 걸립니다.`;
+      const firstLabel = first.mode === '버스' ? linesLabelFromText(first.line) : String(first.line || '');
+      let text = route.isDirect
+        ? `우리 집까지 직행 버스입니다. ${first.startName} 정류장에서 ${firstLabel}을 타고 ${first.endName}에서 내리세요. 약 ${route.totalTime}분, ${won}원입니다.`
+        : `우리 집까지 ${route.transferCount}번 환승입니다. 먼저 ${first.startName} 정류장에서 ${firstLabel}을 타세요. 약 ${route.totalTime}분, ${won}원입니다.`;
+      if (boarding && boarding.step && boarding.step.startName !== undefined) {
+        const stop = boarding.stop;
+        const override = getCrossOverride((stop && (stop.stationId || stop.name)) ? stop : { name: boarding.name });
+        const info = classifyGoHomeCross(ghState.me, stop, boarding.pair, override);
+        text += ` 타는 곳은 ${info.badge.replace(/[🟢🔴⚪]\s*/g, '')}입니다. 실제 횡단보도 위치는 지도에서 확인하세요.`;
+      }
+      return text;
     }
 
     function speakSummary() {
