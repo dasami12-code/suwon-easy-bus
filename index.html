@@ -2956,9 +2956,12 @@
       }
       mapEl.innerHTML = '';
       try {
+        // 가까우면 더 확대해서 내 위치·정류장과 점선이 겹치지 않게 보여 준다
+        const stopDist = hasStop ? calcDistanceM(me.lat, me.lng, stop.lat, stop.lng) : null;
+        const mapLevel = stopDist == null ? 3 : (stopDist <= 60 ? 1 : stopDist <= 150 ? 2 : stopDist <= 400 ? 3 : stopDist <= 1000 ? 4 : 5);
         const mePos = new kakao.maps.LatLng(me.lat, me.lng);
-        const map = new kakao.maps.Map(mapEl, { center: mePos, level: 3 });
-        new kakao.maps.CustomOverlay({ map, position: mePos, content: '<div class="pin-me">내 위치</div>', yAnchor: 1.1 });
+        const map = new kakao.maps.Map(mapEl, { center: mePos, level: mapLevel });
+        new kakao.maps.CustomOverlay({ map, position: mePos, content: '<div class="pin-me">내 위치</div>', yAnchor: 0.1 });
 
         const lineColor = info && info.kind === 'cross' ? '#dc2626' : (info && info.kind === 'same' ? '#15803d' : '#475569');
         if (hasStop) {
@@ -2998,8 +3001,8 @@
         const lngs = pts.map(p => p.lng);
         const minLat = Math.min.apply(null, lats), maxLat = Math.max.apply(null, lats);
         const minLng = Math.min.apply(null, lngs), maxLng = Math.max.apply(null, lngs);
-        const latPad = Math.max((maxLat - minLat) * 0.6, 0.0015);
-        const lngPad = Math.max((maxLng - minLng) * 0.6, 0.002);
+        const latPad = Math.max((maxLat - minLat) * 0.8, 0.0004);
+        const lngPad = Math.max((maxLng - minLng) * 0.8, 0.0005);
         const bounds = new kakao.maps.LatLngBounds();
         bounds.extend(new kakao.maps.LatLng(minLat - latPad, minLng - lngPad));
         bounds.extend(new kakao.maps.LatLng(maxLat + latPad, maxLng + lngPad));
