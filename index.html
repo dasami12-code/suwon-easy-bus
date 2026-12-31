@@ -2962,7 +2962,7 @@
         const mapLevel = stopDist == null ? 3 : (stopDist <= 60 ? 1 : stopDist <= 150 ? 2 : stopDist <= 400 ? 3 : stopDist <= 1000 ? 4 : 5);
         const mePos = new kakao.maps.LatLng(me.lat, me.lng);
         const map = new kakao.maps.Map(mapEl, { center: mePos, level: mapLevel });
-        new kakao.maps.CustomOverlay({ map, position: mePos, content: '<div class="pin-me">내 위치</div>', yAnchor: 0.1 });
+        new kakao.maps.CustomOverlay({ map, position: mePos, content: '<div class="pin-me">내 위치</div>', yAnchor: 0.1, xAnchor: -0.08 });
 
         const lineColor = info && info.kind === 'cross' ? '#dc2626' : (info && info.kind === 'same' ? '#15803d' : '#475569');
         if (hasStop) {
@@ -2971,7 +2971,8 @@
             map,
             position: stopPos,
             content: `<div class="pin-stop" style="background:${lineColor};">🚏 ${escapeHtml(stop.name)}</div>`,
-            yAnchor: 1.1
+            yAnchor: 1.1,
+            xAnchor: 1.08
           });
           // 내 위치 → 정류장 점선 (직선거리)
           const dist = calcDistanceM(me.lat, me.lng, stop.lat, stop.lng);
@@ -2983,7 +2984,7 @@
             if (polyline && typeof polyline.setMap === 'function') polyline.setMap(map);
           }
           const midPos = new kakao.maps.LatLng((me.lat + stop.lat) / 2, (me.lng + stop.lng) / 2);
-          new kakao.maps.CustomOverlay({ map, position: midPos, content: `<div class="pin-dist">점선 = 직선 ${dist}m</div>`, yAnchor: 1.7 });
+          new kakao.maps.CustomOverlay({ map, position: midPos, content: `<div class="pin-dist">점선 = 직선 ${dist}m</div>`, yAnchor: 1.7, xAnchor: -0.08 });
         }
 
         // 우리 집 핀 (가까우면 지도 안에 함께 표시)
